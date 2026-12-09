@@ -1,0 +1,3745 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GreenPulse — School Eco-Tracker</title>
+  <meta name="description" content="A single-file science fair web application for tracking daily school water, electricity, and waste with Eco Scores, inline SVG charts, rule-based smart tips, Eco-Bot Q&A, CSV import/export, and projector mode." />
+  <meta property="og:title" content="GreenPulse — School Eco-Tracker" />
+  <meta property="og:description" content="A single-file science fair web application for tracking daily school water, electricity, and waste with Eco Scores, inline SVG charts, rule-based smart tips, Eco-Bot Q&A, CSV import/export, and projector mode." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Load Poppins font with clean system fallbacks for offline use -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. THEME VARIABLES (Light & Dark Mode + Chart Colors)
+       Students: CSS variables let us switch the whole website and all SVG
+       charts between Light Mode and Dark Mode cleanly from one place.
+       ========================================================================= */
+    :root {
+      --bg: #f3f7f6;
+      --surface: #ffffff;
+      --surface-alt: #eaf2f0;
+      --border: #d2e2de;
+      --text: #0f2928;
+      --text-muted: #466664;
+      --primary: #0d9488;
+      --primary-hover: #0f766e;
+      --primary-soft: rgba(13, 148, 136, 0.12);
+      --hero-start: #062b2e;
+      --hero-mid: #0a4548;
+      --hero-end: #0f5954;
+      --water: #0284c7;
+      --water-soft: rgba(2, 132, 199, 0.12);
+      --elec: #d97706;
+      --elec-soft: rgba(217, 119, 6, 0.12);
+      --waste: #16a34a;
+      --waste-soft: rgba(22, 163, 74, 0.12);
+      --wet-color: #16a34a;
+      --dry-color: #0284c7;
+      --plastic-color: #ea580c;
+      --paper-color: #8b5cf6;
+      --success: #15803d;
+      --success-bg: rgba(21, 128, 61, 0.12);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.12);
+      --gold: #ca8a04;
+      --silver: #64748b;
+      --bronze: #b45309;
+      --grid-line: #dce8e5;
+      --shadow-sm: 0 1px 3px rgba(15, 41, 40, 0.06);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-main: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html.dark {
+      --bg: #081718;
+      --surface: #0f2426;
+      --surface-alt: #153134;
+      --border: #214649;
+      --text: #ecfdf5;
+      --text-muted: #98c2bf;
+      --primary: #2dd4bf;
+      --primary-hover: #14b8a6;
+      --primary-soft: rgba(45, 212, 191, 0.14);
+      --water: #38bdf8;
+      --water-soft: rgba(56, 189, 248, 0.14);
+      --elec: #fbbf24;
+      --elec-soft: rgba(251, 191, 36, 0.14);
+      --waste: #4ade80;
+      --waste-soft: rgba(74, 222, 128, 0.14);
+      --wet-color: #4ade80;
+      --dry-color: #38bdf8;
+      --plastic-color: #fb923c;
+      --paper-color: #a78bfa;
+      --success: #4ade80;
+      --success-bg: rgba(74, 222, 128, 0.14);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+      --gold: #facc15;
+      --silver: #cbd5e1;
+      --bronze: #fb923c;
+      --grid-line: #1d3c40;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* =========================================================================
+       2. BASE STYLES, TYPOGRAPHY & ACCESSIBILITY
+       Students: Sets smooth scrolling, tabular numbers for aligned tables,
+       and strong keyboard focus outlines so anyone can navigate with Tab.
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-main);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html.dark body {
+      letter-spacing: 0.01em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--water);
+      outline-offset: 2px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Projector Mode: bigger text and hides admin/editing panels */
+    body.projector-mode {
+      font-size: 19px;
+    }
+
+    body.projector-mode .container {
+      max-width: 1380px;
+    }
+
+    body.projector-mode .hide-in-projector {
+      display: none !important;
+    }
+
+    body.projector-mode .projector-exit-bar {
+      display: flex;
+    }
+
+    /* Respect prefers-reduced-motion */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* =========================================================================
+       3. STICKY NAVIGATION BAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 62px;
+      padding: 8px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-links::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-links a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      border-bottom-color: var(--primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 16px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.875rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    html.dark .btn-primary {
+      color: #042f2e;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: var(--surface-alt);
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 12px;
+      font-size: 0.8125rem;
+    }
+
+    .projector-exit-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    html.dark .projector-exit-bar {
+      color: #042f2e;
+    }
+
+    /* =========================================================================
+       4. HERO SECTION & ECO SCORE RING
+       ========================================================================= */
+    .hero {
+      background: linear-gradient(135deg, var(--hero-start) 0%, var(--hero-mid) 55%, var(--hero-end) 100%);
+      color: #ffffff;
+      padding: 44px 0 52px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-meta {
+      font-size: 0.925rem;
+      color: #99f6e4;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      line-height: 1.15;
+      font-weight: 700;
+      text-wrap: balance;
+      color: #ffffff;
+    }
+
+    .hero-tagline {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #ccfbf1;
+    }
+
+    .hero-desc {
+      margin: 0 0 24px;
+      max-width: 58ch;
+      font-size: 0.98rem;
+      color: #d1fae5;
+      opacity: 0.92;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-hero-light {
+      background-color: #ffffff;
+      color: #062b2e;
+    }
+
+    .btn-hero-light:hover:not(:disabled) {
+      background-color: #ccfbf1;
+    }
+
+    .btn-hero-ghost {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-hero-ghost:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .demo-status {
+      margin-top: 12px;
+      font-size: 0.875rem;
+      color: #99f6e4;
+      min-height: 22px;
+    }
+
+    .score-panel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-svg {
+      width: 184px;
+      height: 184px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.16);
+      stroke-width: 14;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke: #34d399;
+      stroke-width: 14;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s ease;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-score {
+      font-size: 2.75rem;
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .ring-max {
+      font-size: 0.85rem;
+      color: #99f6e4;
+      margin-top: 4px;
+    }
+
+    .score-label {
+      margin-top: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .score-sub {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: #ccfbf1;
+    }
+
+    /* =========================================================================
+       5. SECTIONS, CARDS & METRIC SUMMARY GRID
+       ========================================================================= */
+    .section {
+      padding: 36px 0;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .section-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.925rem;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: -28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-status-text {
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .kpi-unit {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .kpi-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .kpi-trend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .trend-good { color: var(--success); }
+    .trend-bad { color: var(--danger); }
+    .trend-neutral { color: var(--text-muted); }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background-color: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease;
+    }
+
+    .progress-foot {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 7px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       6. CHARTS (SVG LINE, ANIMATED CSS BARS, SVG DOUGHNUT)
+       ========================================================================= */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+
+    .chart-card-full {
+      grid-column: 1 / -1;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .chart-caption {
+      margin: 2px 0 0;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .svg-chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .line-svg {
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      display: block;
+    }
+
+    .chart-readout {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background-color: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text);
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Segmented tabs for Bar Chart */
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.825rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background-color: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* CSS Animated Bar Chart */
+    .bar-chart-box {
+      position: relative;
+      height: 250px;
+      padding-top: 26px;
+      padding-bottom: 34px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .bar-target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 2px dashed var(--text-muted);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .bar-target-label {
+      position: absolute;
+      right: 4px;
+      top: -22px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .bar-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      z-index: 2;
+    }
+
+    .bar-value {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 44px;
+      height: calc(100% - 24px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .bar-rect {
+      width: 100%;
+      border-radius: 7px 7px 2px 2px;
+      transition: height 0.45s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+      min-height: 3px;
+    }
+
+    .bar-label {
+      position: absolute;
+      bottom: -28px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Doughnut Chart */
+    .doughnut-layout {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .doughnut-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 0 auto;
+    }
+
+    .doughnut-svg {
+      width: 180px;
+      height: 180px;
+      transform: rotate(-90deg);
+    }
+
+    .doughnut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .doughnut-total {
+      font-size: 1.4rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .doughnut-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .waste-legend {
+      display: grid;
+      gap: 10px;
+    }
+
+    .waste-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background-color: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+    }
+
+    /* =========================================================================
+       7. SMART TIPS & ECO-BOT CHAT
+       ========================================================================= */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .tip-spotlight {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin: 14px 0;
+      min-height: 88px;
+      font-size: 0.96rem;
+      font-weight: 500;
+    }
+
+    .tip-list {
+      margin: 14px 0 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      height: 360px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .chat-msg.bot {
+      align-self: flex-start;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    html.dark .chat-msg.user {
+      color: #042f2e;
+      font-weight: 500;
+    }
+
+    .chat-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chat-chip {
+      border: 1px solid var(--border);
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .chat-chip:hover {
+      background-color: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background-color: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* =========================================================================
+       8. LEADERBOARD, FORMULA & IMPACT CALCULATOR
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background-color: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    th.num, td.num {
+      text-align: right;
+    }
+
+    .rank-tag {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .rank-1 { color: var(--gold); }
+    .rank-2 { color: var(--silver); }
+    .rank-3 { color: var(--bronze); }
+
+    .earned-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-tag {
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-alt);
+      white-space: nowrap;
+    }
+
+    .formula-box {
+      margin-top: 18px;
+      padding: 16px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+    }
+
+    .formula-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 7px;
+      margin: 10px 0;
+      overflow-x: auto;
+    }
+
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .impact-box {
+      padding: 18px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .impact-big {
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 6px 0 4px;
+    }
+
+    .assumptions-box {
+      margin-top: 14px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       9. DATA ENTRY, FORMS, FILTERS & SETTINGS
+       ========================================================================= */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, select.input, textarea.input {
+      width: 100%;
+      padding: 9px 11px;
+      min-height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .input[readonly] {
+      opacity: 0.8;
+      background-color: var(--surface-alt);
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .inline-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inline-error {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .inline-warn {
+      background-color: var(--elec-soft);
+      border: 1px solid var(--elec);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .inline-note {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .sort-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .csv-panel {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    /* =========================================================================
+       10. HOW IT WORKS, OUR METHOD & TEACHER Q&A ACCORDION
+       ========================================================================= */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .step-num {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .method-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .method-area {
+      width: 100%;
+      min-height: 86px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      resize: vertical;
+    }
+
+    .accordion {
+      display: grid;
+      gap: 10px;
+    }
+
+    .acc-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background-color: var(--surface);
+      overflow: hidden;
+    }
+
+    .acc-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 14px 18px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .acc-btn:hover {
+      background-color: var(--surface-alt);
+    }
+
+    .acc-panel {
+      padding: 0 18px 16px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    .acc-item.open .acc-panel {
+      display: block;
+    }
+
+    /* =========================================================================
+       11. FOOTER, TOASTS & BACK TO TOP
+       ========================================================================= */
+    .footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--surface);
+      padding: 24px 0;
+      margin-top: 24px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: #0f2928;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    html.dark .toast {
+      background-color: #ecfdf5;
+      color: #062b2e;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* =========================================================================
+       12. RESPONSIVE BREAKPOINTS (Mobile & Tablet)
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .two-col,
+      .charts-grid,
+      .csv-panel {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid,
+      .impact-grid,
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        margin-top: 16px;
+      }
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .navbar-inner {
+        gap: 10px;
+      }
+      .nav-links {
+        display: none;
+      }
+      .doughnut-layout {
+        grid-template-columns: 1fr;
+      }
+      .form-grid,
+      .method-grid {
+        grid-template-columns: 1fr;
+      }
+      .bar-chart-box {
+        gap: 6px;
+      }
+      .btn {
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Projector mode banner (shown only when Projector mode is active) -->
+  <div class="projector-exit-bar" id="projectorExitBar">
+    <span>Projector Mode Active — Data Entry &amp; Settings hidden for presentation</span>
+    <button type="button" class="btn btn-hero-light btn-sm" id="exitProjectorBtn">Exit Projector</button>
+  </div>
+
+  <!-- =========================================================================
+       STICKY NAVBAR
+       Students: Keeps key links, Dark/Light toggle, and Projector button handy.
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#top" class="brand" aria-label="Scroll to top">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C7 7 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-2-8-7-13z" fill="var(--primary)" opacity="0.22"/>
+          <path d="M12 3c-4.5 4.6-6.5 8.6-6.5 12a6.5 6.5 0 0 0 13 0c0-3.4-2-7.4-6.5-12z" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M12 10v8M12 14l3-2.5" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span id="navBrandName">GreenPulse</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main sections">
+        <a href="#overview">Overview</a>
+        <a href="#charts">Charts</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#data-entry" class="hide-in-projector">Data Log</a>
+        <a href="#method">Method &amp; Q&amp;A</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="themeToggleBtn" aria-label="Toggle dark or light theme">
+          <span id="themeToggleLabel">Dark Mode</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="projectorToggleBtn">Projector</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- =======================================================================
+         HERO SECTION WITH SCHOOL NAME, TAGLINE & ECO SCORE RING
+         Students: Designed so teachers grasp the school's Eco Score in 5 seconds.
+         ======================================================================= -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-meta" id="heroSchoolMeta">Greenwood Public School · Bengaluru</div>
+          <h1 class="hero-title" id="heroProjectTitle">GreenPulse</h1>
+          <p class="hero-tagline" id="heroTagline">Small steps, big change</p>
+          <p class="hero-desc">
+            A student-built classroom sustainability tracker monitoring daily Water, Electricity, and Waste across Classes 6 to 12.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-hero-light" id="autoDemoBtn">Auto Demo (5 Days Live)</button>
+            <button type="button" class="btn btn-hero-ghost" id="undoDemoBtn" hidden>Undo demo data</button>
+            <a href="#data-entry" class="btn btn-hero-ghost hide-in-projector">Log Today's Data</a>
+          </div>
+          <div class="demo-status" id="demoStatus" aria-live="polite"></div>
+        </div>
+
+        <div class="score-panel" aria-label="School Eco Score">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="ring-bg" cx="90" cy="90" r="74"></circle>
+              <circle class="ring-fill" id="ecoRingCircle" cx="90" cy="90" r="74"
+                stroke-dasharray="464.96" stroke-dashoffset="464.96"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="ring-score tabular" id="schoolEcoScore">0</span>
+              <span class="ring-max">out of 100</span>
+            </div>
+          </div>
+          <div class="score-label" id="schoolScoreStatus">Calculating...</div>
+          <div class="score-sub" id="schoolScoreSub">School Eco Score · Average across reporting classes</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         3 SUMMARY CARDS: WATER, ELECTRICITY, WASTE
+         ======================================================================= -->
+    <section class="section" id="overview" style="padding-top: 0;">
+      <div class="container">
+        <div class="kpi-grid">
+          <!-- Water Card -->
+          <article class="card">
+            <div class="kpi-top">
+              <span class="kpi-name">Water Usage</span>
+              <span class="kpi-status-text" id="kpiWaterStatus">—</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value tabular" id="kpiWaterVal">0</span>
+              <span class="kpi-unit">Liters</span>
+            </div>
+            <div class="kpi-meta" id="kpiWaterMeta">Latest day: — · 0 of 7 classes reported</div>
+            <div class="kpi-trend" id="kpiWaterTrend">—</div>
+            <div class="progress-track">
+              <div class="progress-bar" id="kpiWaterBar" style="width: 0%;"></div>
+            </div>
+            <div class="progress-foot">
+              <span id="kpiWaterPct">0% of target</span>
+              <span class="tabular" id="kpiWaterTargetText">Target: 4,200 L</span>
+            </div>
+          </article>
+
+          <!-- Electricity Card -->
+          <article class="card">
+            <div class="kpi-top">
+              <span class="kpi-name">Electricity Usage</span>
+              <span class="kpi-status-text" id="kpiElecStatus">—</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value tabular" id="kpiElecVal">0</span>
+              <span class="kpi-unit">Units (kWh)</span>
+            </div>
+            <div class="kpi-meta" id="kpiElecMeta">Latest day: — · 0 of 7 classes reported</div>
+            <div class="kpi-trend" id="kpiElecTrend">—</div>
+            <div class="progress-track">
+              <div class="progress-bar" id="kpiElecBar" style="width: 0%;"></div>
+            </div>
+            <div class="progress-foot">
+              <span id="kpiElecPct">0% of target</span>
+              <span class="tabular" id="kpiElecTargetText">Target: 90 units</span>
+            </div>
+          </article>
+
+          <!-- Waste Card -->
+          <article class="card">
+            <div class="kpi-top">
+              <span class="kpi-name">Total Waste</span>
+              <span class="kpi-status-text" id="kpiWasteStatus">—</span>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-value tabular" id="kpiWasteVal">0</span>
+              <span class="kpi-unit">kg</span>
+            </div>
+            <div class="kpi-meta" id="kpiWasteMeta">Latest day: — · 0 of 7 classes reported</div>
+            <div class="kpi-trend" id="kpiWasteTrend">—</div>
+            <div class="progress-track">
+              <div class="progress-bar" id="kpiWasteBar" style="width: 0%;"></div>
+            </div>
+            <div class="progress-foot">
+              <span id="kpiWastePct">0% of target</span>
+              <span class="tabular" id="kpiWasteTargetText">Target: 28 kg</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CHARTS SECTION: 7-DAY LINE, CLASS BAR CHART, WASTE DOUGHNUT
+         Students: Drawn with pure inline SVG and CSS so it works 100% offline.
+         ======================================================================= -->
+    <section class="section" id="charts">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">School Resource Trends</h2>
+            <p class="section-subtitle">Visualizing the past 7 days, class-by-class usage, and waste composition</p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <!-- 7-Day Line Chart (% of target) -->
+          <div class="card chart-card-full">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">7-Day Usage as % of Daily Target</h3>
+                <p class="chart-caption">100% dashed line is the daily target (normalised by number of classes reported each day)</p>
+              </div>
+              <div class="legend-row">
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--water);"></span>Water</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--elec);"></span>Electricity</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--waste);"></span>Waste</span>
+              </div>
+            </div>
+            <div class="svg-chart-wrap">
+              <svg class="line-svg" id="lineChartSvg" viewBox="0 0 760 250" role="img" aria-label="7-day line chart showing percentage of daily target"></svg>
+            </div>
+            <div class="chart-readout tabular" id="lineChartReadout">
+              <span>Hover or tap any day point above to inspect exact % of target values.</span>
+            </div>
+          </div>
+
+          <!-- Class-wise Bar Chart with Tabs -->
+          <div class="card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Class-Wise Comparison</h3>
+                <p class="chart-caption" id="barChartCaption">Latest day across Classes 6–12</p>
+              </div>
+              <div class="tabs" role="tablist" aria-label="Select resource for class bar chart">
+                <button type="button" class="tab-btn active" data-metric="water" role="tab" aria-selected="true">Water</button>
+                <button type="button" class="tab-btn" data-metric="elec" role="tab" aria-selected="false">Electricity</button>
+                <button type="button" class="tab-btn" data-metric="waste" role="tab" aria-selected="false">Waste</button>
+              </div>
+            </div>
+            <div class="bar-chart-box" id="classBarChart" aria-live="polite"></div>
+          </div>
+
+          <!-- Waste-Split Doughnut -->
+          <div class="card">
+            <div class="chart-header">
+              <div>
+                <h3 class="chart-title">Waste Split Breakdown</h3>
+                <p class="chart-caption" id="doughnutCaption">Latest day composition (kg &amp; %)</p>
+              </div>
+            </div>
+            <div class="doughnut-layout">
+              <div class="doughnut-wrap">
+                <svg class="doughnut-svg" id="doughnutSvg" viewBox="0 0 180 180" role="img" aria-label="Waste split doughnut chart"></svg>
+                <div class="doughnut-center">
+                  <span class="doughnut-total tabular" id="doughnutTotal">0 kg</span>
+                  <span class="doughnut-sub">Latest day</span>
+                </div>
+              </div>
+              <div class="waste-legend" id="wasteLegend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SMART TIPS (RULE-BASED AI) & ECO-BOT CHAT
+         ======================================================================= -->
+    <section class="section" id="insights">
+      <div class="container two-col">
+        <!-- Smart Tips Panel -->
+        <div class="card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Smart Tips (Rule-Based AI)</h3>
+              <p class="chart-caption">Generated automatically by inspecting our live dataset</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="newTipBtn">Generate new tip</button>
+          </div>
+          <div class="tip-spotlight" id="typedTipBox" aria-live="polite">Analyzing school readings...</div>
+          <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Top Live Observations</div>
+          <ul class="tip-list" id="smartTipsList"></ul>
+        </div>
+
+        <!-- Eco-Bot Chat -->
+        <div class="card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Eco-Bot Q&amp;A</h3>
+              <p class="chart-caption">Ask about classes, spikes, Eco Score, or yearly savings</p>
+            </div>
+          </div>
+          <div class="chat-quick-bar">
+            <button type="button" class="chat-chip" data-q="Which class is #1?">Which class is #1?</button>
+            <button type="button" class="chat-chip" data-q="How is Water usage?">How is Water usage?</button>
+            <button type="button" class="chat-chip" data-q="Which waste type is highest?">Highest waste type?</button>
+            <button type="button" class="chat-chip" data-q="How much can we save yearly?">Yearly savings?</button>
+          </div>
+          <div class="chat-box">
+            <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+            <form class="chat-form" id="chatForm">
+              <input type="text" class="input" id="chatInput" placeholder="Ask Eco-Bot a question..." aria-label="Ask Eco-Bot a question" />
+              <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LEADERBOARD, FORMULA WITH WORKED EXAMPLE & IMPACT CALCULATOR
+         ======================================================================= -->
+    <section class="section" id="leaderboard">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Eco Score Leaderboard &amp; Yearly Impact</h2>
+            <p class="section-subtitle">Fair per-student scoring across Classes 6 to 12 with transparent math</p>
+          </div>
+        </div>
+
+        <!-- Leaderboard Card -->
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Class</th>
+                  <th class="num">Days Logged</th>
+                  <th class="num">Water / Student</th>
+                  <th class="num">Elec / Student</th>
+                  <th class="num">Waste / Student</th>
+                  <th class="num">Eco Score</th>
+                  <th>Badges Earned</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody" class="tabular"></tbody>
+            </table>
+          </div>
+
+          <div class="formula-box">
+            <strong>Eco Score Formula (Transparent &amp; Fair per Student)</strong>
+            <div class="formula-code">
+              ratio = mean( Water_per_student / Target_Water_per_student, Elec_per_student / Target_Elec_per_student, Waste_per_student / Target_Waste_per_student )<br />
+              score = clamp( (1.6 - ratio) / 0.8 * 100, 0, 100 ) &nbsp;|&nbsp; School Score = average of all reporting classes
+            </div>
+            <div id="workedExampleBox" class="tabular">Loading worked example...</div>
+          </div>
+        </div>
+
+        <!-- Impact Calculator Card -->
+        <div class="card" style="margin-top: 20px;">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Yearly Impact Calculator</h3>
+              <p class="chart-caption">Estimated annual savings if our school meets daily targets consistently</p>
+            </div>
+            <div class="filter-group">
+              <label for="impactGoalSelect" style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">Savings Scenario:</label>
+              <select id="impactGoalSelect" class="input" style="width: auto; min-height: 36px; padding: 5px 10px;">
+                <option value="target">Meet Daily Targets (100%)</option>
+                <option value="save10">10% Below Daily Targets</option>
+                <option value="save20">20% Below Daily Targets</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="impact-grid tabular" id="impactGrid"></div>
+          <div class="assumptions-box" id="impactAssumptions">
+            <strong>Assumptions:</strong> 220 school days/year · 1 bucket = 20 L of water · 1 mature tree absorbs 21 kg CO₂/year (0.82 kg CO₂ per kWh saved) · 1 school garbage bag = 5 kg of waste.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         DATA ENTRY & LOG TABLE (Hidden in Projector Mode)
+         ======================================================================= -->
+    <section class="section hide-in-projector" id="data-entry">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Data Entry &amp; Class Log</h2>
+            <p class="section-subtitle">Add daily class readings, filter or sort records, and export/import CSV</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="inline-banner inline-note" style="margin-top: 0; margin-bottom: 16px;">
+            <span><strong>Note:</strong> Data is lost when the page is refreshed. Copy the exported CSV to save your data.</span>
+          </div>
+
+          <form id="entryForm" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="fDate">Date (no future dates)</label>
+                <input type="date" id="fDate" class="input" required />
+              </div>
+              <div class="field">
+                <label for="fClass">Class (6–12)</label>
+                <select id="fClass" class="input" required>
+                  <option value="6">Class 6</option>
+                  <option value="7">Class 7</option>
+                  <option value="8">Class 8</option>
+                  <option value="9">Class 9</option>
+                  <option value="10">Class 10</option>
+                  <option value="11">Class 11</option>
+                  <option value="12">Class 12</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fWater">Water (Liters)</label>
+                <input type="number" id="fWater" class="input" min="0" step="0.1" placeholder="e.g. 580" required />
+              </div>
+              <div class="field">
+                <label for="fElec">Electricity (units)</label>
+                <input type="number" id="fElec" class="input" min="0" step="0.1" placeholder="e.g. 12.5" required />
+              </div>
+
+              <div class="field">
+                <label for="fWet">Wet Waste (kg)</label>
+                <input type="number" id="fWet" class="input waste-part" min="0" step="0.1" placeholder="e.g. 1.6" required />
+              </div>
+              <div class="field">
+                <label for="fDry">Dry Waste (kg)</label>
+                <input type="number" id="fDry" class="input waste-part" min="0" step="0.1" placeholder="e.g. 1.0" required />
+              </div>
+              <div class="field">
+                <label for="fPlastic">Plastic Waste (kg)</label>
+                <input type="number" id="fPlastic" class="input waste-part" min="0" step="0.1" placeholder="e.g. 0.6" required />
+              </div>
+              <div class="field">
+                <label for="fPaper">Paper Waste (kg)</label>
+                <input type="number" id="fPaper" class="input waste-part" min="0" step="0.1" placeholder="e.g. 0.8" required />
+              </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 14px;">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+                <div class="field" style="width: 190px;">
+                  <label for="fWasteTotal">Waste Total (kg)</label>
+                  <input type="number" id="fWasteTotal" class="input" min="0" step="0.1" readonly required />
+                </div>
+                <label class="checkbox-row" style="margin-top: 18px;">
+                  <input type="checkbox" id="autoCalcWaste" checked />
+                  <span>Auto-calculate total (Wet + Dry + Plastic + Paper)</span>
+                </label>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="button" class="btn btn-outline" id="cancelEditBtn" hidden>Cancel Edit</button>
+                <button type="submit" class="btn btn-primary" id="saveEntryBtn">Add Entry</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Inline Validation Error Bar -->
+          <div class="inline-banner inline-error" id="formErrorBar" hidden role="alert"></div>
+
+          <!-- In-page Duplicate Date+Class Confirmation Bar -->
+          <div class="inline-banner inline-warn" id="duplicateBar" hidden>
+            <span id="duplicateMsg">An entry for this date and class already exists.</span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="dupReplaceBtn">Replace</button>
+              <button type="button" class="btn btn-outline btn-sm" id="dupKeepBtn">Keep old</button>
+            </div>
+          </div>
+
+          <!-- Table Filters & Bulk Controls -->
+          <div class="toolbar-row">
+            <div class="filter-group">
+              <div class="field">
+                <label for="filterClass">Filter Class</label>
+                <select id="filterClass" class="input" style="min-height: 36px; padding: 5px 10px;">
+                  <option value="all">All Classes (6–12)</option>
+                  <option value="6">Class 6</option>
+                  <option value="7">Class 7</option>
+                  <option value="8">Class 8</option>
+                  <option value="9">Class 9</option>
+                  <option value="10">Class 10</option>
+                  <option value="11">Class 11</option>
+                  <option value="12">Class 12</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filterFrom">From Date</label>
+                <input type="date" id="filterFrom" class="input" style="min-height: 36px; padding: 5px 10px;" />
+              </div>
+              <div class="field">
+                <label for="filterTo">To Date</label>
+                <input type="date" id="filterTo" class="input" style="min-height: 36px; padding: 5px 10px;" />
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="clearFiltersBtn">Reset Filters</button>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <button type="button" class="btn btn-outline btn-sm" id="resetSampleBtn">Reset to sample data</button>
+              <button type="button" class="btn btn-outline btn-sm" id="clearAllPromptBtn">Clear all</button>
+              <button type="button" class="btn btn-primary btn-sm" id="exportCsvBtn">Export CSV</button>
+            </div>
+          </div>
+
+          <!-- In-page Clear All Confirmation Bar -->
+          <div class="inline-banner inline-warn" id="clearConfirmBar" hidden>
+            <span>Are you sure you want to delete all entries from the table?</span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="btn btn-danger btn-sm" id="confirmClearBtn">Yes, Clear All</button>
+              <button type="button" class="btn btn-outline btn-sm" id="cancelClearBtn">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><button type="button" class="sort-btn" data-sort="date">Date <span id="sortInd-date">↓</span></button></th>
+                  <th><button type="button" class="sort-btn" data-sort="cls">Class <span id="sortInd-cls"></span></button></th>
+                  <th class="num"><button type="button" class="sort-btn" data-sort="water">Water (L) <span id="sortInd-water"></span></button></th>
+                  <th class="num"><button type="button" class="sort-btn" data-sort="elec">Elec (u) <span id="sortInd-elec"></span></button></th>
+                  <th class="num"><button type="button" class="sort-btn" data-sort="waste">Waste (kg) <span id="sortInd-waste"></span></button></th>
+                  <th>Wet / Dry / Plastic / Paper</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody" class="tabular"></tbody>
+            </table>
+          </div>
+          <div id="tableCountNote" style="margin-top: 10px; font-size: 0.82rem; color: var(--text-muted);"></div>
+
+          <!-- Export / Import CSV Panel -->
+          <div class="csv-panel">
+            <div>
+              <label for="csvExportArea" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                Exported CSV (Copy to save your data)
+              </label>
+              <textarea id="csvExportArea" class="input" rows="5" readonly placeholder="Click Export CSV above to generate CSV text and download a file."></textarea>
+            </div>
+            <div>
+              <label for="csvImportArea" style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                Import CSV (Upload a .csv file or paste CSV lines)
+              </label>
+              <textarea id="csvImportArea" class="input" rows="3" placeholder="date,class,water,elec,waste,wet,dry,plastic,paper"></textarea>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px;">
+                <input type="file" id="csvFileInput" accept=".csv,text/csv" style="font-size: 0.82rem;" />
+                <button type="button" class="btn btn-primary btn-sm" id="importCsvBtn">Import CSV</button>
+              </div>
+              <div class="inline-banner inline-error" id="csvImportError" hidden role="alert"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SETTINGS PANEL (Hidden in Projector Mode)
+         ======================================================================= -->
+    <section class="section hide-in-projector" id="settings">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Project &amp; School Settings</h2>
+            <p class="section-subtitle">Edit school details, targets, and student counts live</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="setProjectName">Project Name</label>
+              <input type="text" id="setProjectName" class="input" value="GreenPulse" />
+            </div>
+            <div class="field">
+              <label for="setSchoolName">School Name</label>
+              <input type="text" id="setSchoolName" class="input" value="Greenwood Public School" />
+            </div>
+            <div class="field">
+              <label for="setCity">City</label>
+              <input type="text" id="setCity" class="input" value="Bengaluru" />
+            </div>
+            <div class="field">
+              <label for="setTagline">Tagline</label>
+              <input type="text" id="setTagline" class="input" value="Small steps, big change" />
+            </div>
+            <div class="field">
+              <label for="setTeam">Student Team Names</label>
+              <input type="text" id="setTeam" class="input" value="Aarav Patel, Diya Nair & Kabir Verma" />
+            </div>
+            <div class="field">
+              <label for="setStudentClass">Team Class</label>
+              <input type="text" id="setStudentClass" class="input" value="9" />
+            </div>
+            <div class="field">
+              <label for="setTeacher">Guiding Teacher</label>
+              <input type="text" id="setTeacher" class="input" value="Ms. Ananya Rao" />
+            </div>
+            <div class="field">
+              <label for="setStudentsPerClass">Students per Class</label>
+              <input type="number" id="setStudentsPerClass" class="input" min="1" step="1" value="40" />
+            </div>
+            <div class="field">
+              <label for="setTargetWater">Daily Water Target (L)</label>
+              <input type="number" id="setTargetWater" class="input" min="1" step="10" value="4200" />
+            </div>
+            <div class="field">
+              <label for="setTargetElec">Daily Electricity Target (units)</label>
+              <input type="number" id="setTargetElec" class="input" min="1" step="1" value="90" />
+            </div>
+            <div class="field">
+              <label for="setTargetWaste">Daily Waste Target (kg)</label>
+              <input type="number" id="setTargetWaste" class="input" min="1" step="0.5" value="28" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         HOW IT WORKS, OUR METHOD & TEACHER Q&A
+         ======================================================================= -->
+    <section class="section" id="method">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-subtitle">Three simple steps from classroom measurement to campus action</p>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <div class="card">
+            <div class="step-num">Step 01</div>
+            <h3 style="margin: 0 0 8px; font-size: 1.05rem;">Measure Daily Class Usage</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
+              Student eco-monitors record daily Water (L), Electricity (units), and 4-bin Waste weights (Wet, Dry, Plastic, Paper) for Classes 6–12.
+            </p>
+          </div>
+          <div class="card">
+            <div class="step-num">Step 02</div>
+            <h3 style="margin: 0 0 8px; font-size: 1.05rem;">Normalise Into Eco Scores</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
+              Our formula divides usage by students per class and compares against daily targets so every class is scored fairly from 0 to 100.
+            </p>
+          </div>
+          <div class="card">
+            <div class="step-num">Step 03</div>
+            <h3 style="margin: 0 0 8px; font-size: 1.05rem;">Act on Rule-Based Tips</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
+              Smart rules spot water leaks, high-electricity rooms, and dominant waste streams early so teachers and students can act the same week.
+            </p>
+          </div>
+        </div>
+
+        <!-- Our Method (Editable) -->
+        <div class="card" style="margin-top: 24px;">
+          <div class="chart-header">
+            <div>
+              <h2 class="section-title" style="font-size: 1.35rem;">Our Method</h2>
+              <p class="section-subtitle">Editable science fair investigation notes</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="resetMethodBtn">Reset Default Text</button>
+          </div>
+
+          <div class="method-grid">
+            <div class="method-box">
+              <label for="methodProblem" style="font-weight: 600; font-size: 0.9rem;">Problem</label>
+              <textarea id="methodProblem" class="method-area"></textarea>
+            </div>
+            <div class="method-box">
+              <label for="methodHypothesis" style="font-weight: 600; font-size: 0.9rem;">Hypothesis</label>
+              <textarea id="methodHypothesis" class="method-area"></textarea>
+            </div>
+            <div class="method-box">
+              <label for="methodSteps" style="font-weight: 600; font-size: 0.9rem;">Method</label>
+              <textarea id="methodSteps" class="method-area"></textarea>
+            </div>
+            <div class="method-box">
+              <label for="methodConclusion" style="font-weight: 600; font-size: 0.9rem;">Conclusion</label>
+              <textarea id="methodConclusion" class="method-area"></textarea>
+            </div>
+          </div>
+
+          <div class="inline-banner inline-note" style="margin-top: 16px;">
+            <span>The tips are generated by smart rules from our data (rule-based AI), and the website code itself was written with an AI tool.</span>
+          </div>
+        </div>
+
+        <!-- Teacher Q&A Accordion -->
+        <div class="card" style="margin-top: 24px;">
+          <div class="chart-header">
+            <div>
+              <h2 class="section-title" style="font-size: 1.35rem;">Teacher Q&amp;A</h2>
+              <p class="section-subtitle">Quick answers to common science fair judge and teacher questions</p>
+            </div>
+          </div>
+
+          <div class="accordion" id="faqAccordion">
+            <div class="acc-item open">
+              <button type="button" class="acc-btn" aria-expanded="true">
+                <span>Where is the AI?</span>
+                <span aria-hidden="true">−</span>
+              </button>
+              <div class="acc-panel">
+                The Smart Tips and Eco-Bot Q&amp;A use deterministic rule-based AI written in JavaScript. Rules analyze our actual readings to detect water spikes, compare classes against per-student targets, and find the largest waste stream—requiring zero internet or cloud API keys. Separately, an AI coding tool helped write the HTML/CSS/JS code for this page.
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-btn" aria-expanded="false">
+                <span>How is the Eco Score calculated?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel">
+                For each class, we calculate daily usage per student for Water, Electricity, and Waste, divide each by its per-student target, and average the three ratios into one number (<code>ratio</code>). Then <code>score = clamp((1.6 - ratio) / 0.8 * 100, 0, 100)</code>. Meeting exact targets (ratio = 1.0) scores 75, using 20% less (ratio = 0.8) scores 100, and using 60% over (ratio = 1.6) scores 0. The School Eco Score is the average across reporting classes.
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-btn" aria-expanded="false">
+                <span>Is the data real or sample?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel">
+                The website opens with 10 days of realistic sample data (ending yesterday for Classes 6–12, including one high-water spike day) so teachers can explore all charts immediately. You can clear it, enter real school meter readings, import a CSV file, or run the 5-step Auto Demo for today.
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-btn" aria-expanded="false">
+                <span>What did you build vs AI?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel">
+                We designed the science fair problem, chose the 3 metrics and 4 waste categories, set the daily school targets and per-student Eco Score formula, wrote the scientific method, and verified the sample data and math. The website HTML, CSS, SVG charts, and JavaScript code were built using an AI coding tool under our specifications.
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-btn" aria-expanded="false">
+                <span>How can this help our school?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel">
+                In 5 seconds on a classroom projector, teachers can spot which day had a water leak or spike, see which waste type (like Wet or Plastic) needs better bin habits, and motivate Classes 6–12 through friendly Eco Score badges and measurable yearly savings.
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-btn" aria-expanded="false">
+                <span>What next?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel">
+                Next, our student eco-club plans to collect 30 days of real meter and weighing-scale data across all 7 classes, export weekly CSV backups, and present the monthly trend to our Principal to install tap aerators and classroom power-off checklists.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       FOOTER
+       ========================================================================= -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div id="footerCredits">Made by Aarav Patel, Diya Nair &amp; Kabir Verma, Class 9 | Guided by Ms. Ananya Rao</div>
+      <div id="footerSchoolNote">GreenPulse · Greenwood Public School, Bengaluru</div>
+    </div>
+  </footer>
+
+  <!-- Back to top button & Toast -->
+  <button type="button" class="btn btn-primary btn-sm back-to-top" id="backToTopBtn" aria-label="Back to top">↑ Top</button>
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. STATE & SETTINGS (In-memory only — no localStorage)
+       Students: Everything lives in one array (ecoData) and one settings object.
+       ========================================================================= */
+    const settings = {
+      projectName: 'GreenPulse',
+      schoolName: 'Greenwood Public School',
+      city: 'Bengaluru',
+      tagline: 'Small steps, big change',
+      team: 'Aarav Patel, Diya Nair & Kabir Verma',
+      studentClass: '9',
+      teacher: 'Ms. Ananya Rao',
+      studentsPerClass: 40,
+      targets: {
+        water: 4200,
+        elec: 90,
+        waste: 28
+      }
+    };
+
+    const DEFAULT_METHOD = {
+      problem: 'Schools often lack daily visibility into classroom water, electricity, and waste habits, so leaks, left-on lights, and unsegregated trash go unnoticed until monthly bills arrive.',
+      hypothesis: 'If each class (6–12) tracks daily usage normalised per student and views clear rule-based feedback on a shared dashboard, classes will spot spikes early and improve their Eco Score toward daily targets.',
+      method: 'We defined daily school targets (4,200 L water, 90 electricity units, 28 kg waste across 7 classes of 40 students), logged 10 days of readings including wet/dry/plastic/paper waste, and built rule-based tips plus an Eco Score formula.',
+      conclusion: 'Normalising usage per student makes class comparisons fair, while the 7-day % of target line chart immediately reveals abnormal water spikes and guides targeted student action.'
+    };
+
+    let ecoData = [];
+    let nextId = 1;
+    let activeBarMetric = 'water';
+    let sortState = { key: 'date', dir: 'desc' };
+    let editingId = null;
+    let pendingDuplicate = null;
+    let tipIndex = 0;
+    let tipTimer = null;
+    let demoTimer = null;
+    let demoRunning = false;
+    let prevSchoolScore = 0;
+    let prevKpis = { water: 0, elec: 0, waste: 0 };
+
+    /* =========================================================================
+       2. DATE & NUMBER HELPERS
+       Students: Local-date helpers avoid timezone shifts when checking Today/Yesterday.
+       ========================================================================= */
+    function fmtDateLocal(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, delta) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      return fmtDateLocal(dt);
+    }
+
+    function todayStr() {
+      return fmtDateLocal(new Date());
+    }
+
+    function round1(n) {
+      return Math.round(n * 10) / 10;
+    }
+
+    function round2(n) {
+      return Math.round(n * 100) / 100;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function prefersReducedMotion() {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* Smooth count-up animation for dashboard numbers */
+    function animateNumber(el, fromVal, toVal, decimals) {
+      if (!el) return;
+      if (prefersReducedMotion() || Math.abs(toVal - fromVal) < 0.01) {
+        el.textContent = decimals > 0 ? toVal.toFixed(decimals) : Math.round(toVal).toLocaleString();
+        return;
+      }
+      const start = performance.now();
+      const duration = 420;
+      function step(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = fromVal + (toVal - fromVal) * eased;
+        el.textContent = decimals > 0 ? current.toFixed(decimals) : Math.round(current).toLocaleString();
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    /* =========================================================================
+       3. SAMPLE DATA GENERATOR (10 days ending yesterday, Classes 6-12)
+       Students: Includes realistic class differences and one high-water spike day.
+       ========================================================================= */
+    function buildSampleData() {
+      const yest = addDays(todayStr(), -1);
+      const rows = [];
+      nextId = 1;
+
+      // Baseline per-class profiles so leaderboard has natural variation
+      const profiles = {
+        6:  { w: 530, e: 11.4, wet: 1.5, dry: 0.9, pla: 0.5, pap: 0.7 },
+        7:  { w: 565, e: 12.1, wet: 1.6, dry: 1.0, pla: 0.6, pap: 0.8 },
+        8:  { w: 635, e: 13.6, wet: 1.8, dry: 1.1, pla: 0.7, pap: 0.9 },
+        9:  { w: 590, e: 12.8, wet: 1.6, dry: 1.0, pla: 0.6, pap: 0.8 },
+        10: { w: 650, e: 14.2, wet: 1.9, dry: 1.2, pla: 0.8, pap: 0.9 },
+        11: { w: 615, e: 13.3, wet: 1.7, dry: 1.1, pla: 0.6, pap: 0.9 },
+        12: { w: 555, e: 11.9, wet: 1.5, dry: 0.9, pla: 0.5, pap: 0.8 }
+      };
+
+      for (let offset = -9; offset <= 0; offset++) {
+        const dt = addDays(yest, offset);
+        // Day offset -2 (3 days before today, inside previous week) is the high-water spike day
+        const isHighWaterDay = offset === -2;
+
+        for (let cls = 6; cls <= 12; cls++) {
+          const p = profiles[cls];
+          // Deterministic pseudo-random wave so sample data looks realistic & repeatable
+          const wave = Math.sin((offset + 10) * 1.3 + cls * 0.9);
+          const waterFactor = (isHighWaterDay ? 1.52 : 1.0 + wave * 0.06) * (offset === 0 ? 0.96 : 1);
+          const elecFactor = 1.02 + Math.cos((offset + 5) * 1.1 + cls) * 0.07;
+          const wasteFactor = 1.01 + Math.sin((offset + 3) * 0.8 + cls * 1.4) * 0.08;
+
+          const water = round1(p.w * waterFactor);
+          const elec = round1(p.e * elecFactor);
+          const wet = round1(p.wet * wasteFactor);
+          const dry = round1(p.dry * wasteFactor);
+          const plastic = round1(p.pla * wasteFactor);
+          const paper = round1(p.pap * wasteFactor);
+          const waste = round1(wet + dry + plastic + paper);
+
+          rows.push({
+            id: nextId++,
+            date: dt,
+            cls,
+            water,
+            elec,
+            waste,
+            wet,
+            dry,
+            plastic,
+            paper,
+            isDemo: false
+          });
+        }
+      }
+      return rows;
+    }
+
+    /* =========================================================================
+       4. ECO SCORE & ANALYTICS ENGINE
+       Students: Implements the exact per-student Eco Score formula and metrics.
+       ========================================================================= */
+    function computeMetrics() {
+      const S = Math.max(1, Number(settings.studentsPerClass) || 40);
+      const tWaterPerStudent = settings.targets.water / (7 * S);
+      const tElecPerStudent = settings.targets.elec / (7 * S);
+      const tWastePerStudent = settings.targets.waste / (7 * S);
+
+      // Class-level aggregation across all logged entries
+      const classStats = [];
+      for (let cls = 6; cls <= 12; cls++) {
+        const entries = ecoData.filter(r => r.cls === cls);
+        const days = entries.length;
+        if (days === 0) {
+          classStats.push({
+            cls, days: 0, waterPS: 0, elecPS: 0, wastePS: 0,
+            ratio: null, score: null, badges: []
+          });
+          continue;
+        }
+        const sumW = entries.reduce((a, b) => a + b.water, 0);
+        const sumE = entries.reduce((a, b) => a + b.elec, 0);
+        const sumWs = entries.reduce((a, b) => a + b.waste, 0);
+
+        const waterPS = sumW / (days * S);
+        const elecPS = sumE / (days * S);
+        const wastePS = sumWs / (days * S);
+
+        const rW = waterPS / tWaterPerStudent;
+        const rE = elecPS / tElecPerStudent;
+        const rWs = wastePS / tWastePerStudent;
+        const ratio = (rW + rE + rWs) / 3;
+        const score = clamp(((1.6 - ratio) / 0.8) * 100, 0, 100);
+
+        const badges = [];
+        if (rW <= 1.0) badges.push('Water Saver');
+        if (rE <= 1.0) badges.push('Power Saver');
+        if (rWs <= 1.0) badges.push('Waste Warrior');
+
+        classStats.push({
+          cls, days, waterPS, elecPS, wastePS,
+          rW, rE, rWs, ratio, score, badges
+        });
+      }
+
+      const activeClasses = classStats.filter(c => c.score !== null);
+      const schoolScore = activeClasses.length
+        ? activeClasses.reduce((a, b) => a + b.score, 0) / activeClasses.length
+        : 0;
+
+      // Latest day totals & previous 7 days comparison (normalised per reporting class)
+      const allDates = [...new Set(ecoData.map(r => r.date))].sort();
+      const latestDate = allDates.length ? allDates[allDates.length - 1] : null;
+      const latestEntries = latestDate ? ecoData.filter(r => r.date === latestDate) : [];
+      const reportedSet = new Set(latestEntries.map(r => r.cls));
+      const reportedCount = reportedSet.size;
+
+      const latestTotals = {
+        water: round1(latestEntries.reduce((a, b) => a + b.water, 0)),
+        elec: round1(latestEntries.reduce((a, b) => a + b.elec, 0)),
+        waste: round1(latestEntries.reduce((a, b) => a + b.waste, 0)),
+        wet: round1(latestEntries.reduce((a, b) => a + b.wet, 0)),
+        dry: round1(latestEntries.reduce((a, b) => a + b.dry, 0)),
+        plastic: round1(latestEntries.reduce((a, b) => a + b.plastic, 0)),
+        paper: round1(latestEntries.reduce((a, b) => a + b.paper, 0))
+      };
+
+      let prevEntries = [];
+      if (latestDate) {
+        const winStart = addDays(latestDate, -7);
+        const winEnd = addDays(latestDate, -1);
+        prevEntries = ecoData.filter(r => r.date >= winStart && r.date <= winEnd);
+      }
+
+      const prevCount = prevEntries.length;
+      function calcTrend(metric) {
+        if (!reportedCount || !prevCount) return null;
+        const latestAvg = latestTotals[metric] / reportedCount;
+        const prevAvg = prevEntries.reduce((a, b) => a + b[metric], 0) / prevCount;
+        if (prevAvg === 0) return null;
+        return ((latestAvg - prevAvg) / prevAvg) * 100;
+      }
+
+      const trends = {
+        water: calcTrend('water'),
+        elec: calcTrend('elec'),
+        waste: calcTrend('waste')
+      };
+
+      // Overall daily average across all distinct logged days (normalised to full 7-class school)
+      const dayCount = allDates.length;
+      const totalAll = {
+        water: ecoData.reduce((a, b) => a + b.water, 0),
+        elec: ecoData.reduce((a, b) => a + b.elec, 0),
+        waste: ecoData.reduce((a, b) => a + b.waste, 0)
+      };
+      const avgDailySchool = ecoData.length ? {
+        water: (totalAll.water / ecoData.length) * 7,
+        elec: (totalAll.elec / ecoData.length) * 7,
+        waste: (totalAll.waste / ecoData.length) * 7
+      } : { water: 0, elec: 0, waste: 0 };
+
+      return {
+        S,
+        tWaterPerStudent,
+        tElecPerStudent,
+        tWastePerStudent,
+        classStats,
+        activeClasses,
+        schoolScore,
+        allDates,
+        latestDate,
+        latestEntries,
+        reportedCount,
+        latestTotals,
+        trends,
+        dayCount,
+        avgDailySchool
+      };
+    }
+
+    /* =========================================================================
+       5. MASTER REFRESH FUNCTION: upd()
+       Students: One single function updates every card, chart, table, and badge!
+       ========================================================================= */
+    function upd() {
+      const m = computeMetrics();
+
+      // Update branding & settings text bindings
+      document.title = `${settings.projectName} — School Eco-Tracker`;
+      document.getElementById('navBrandName').textContent = settings.projectName;
+      document.getElementById('heroProjectTitle').textContent = settings.projectName;
+      document.getElementById('heroSchoolMeta').textContent = `${settings.schoolName} · ${settings.city}`;
+      document.getElementById('heroTagline').textContent = settings.tagline;
+      document.getElementById('footerCredits').textContent =
+        `Made by ${settings.team}, Class ${settings.studentClass} | Guided by ${settings.teacher}`;
+      document.getElementById('footerSchoolNote').textContent =
+        `${settings.projectName} · ${settings.schoolName}, ${settings.city}`;
+
+      // Update Hero Eco Score Ring
+      const scoreRounded = Math.round(m.schoolScore);
+      const ringEl = document.getElementById('ecoRingCircle');
+      const circumference = 2 * Math.PI * 74; // ~464.96
+      ringEl.style.strokeDasharray = String(circumference);
+      ringEl.style.strokeDashoffset = String(circumference * (1 - clamp(m.schoolScore, 0, 100) / 100));
+      ringEl.style.stroke = scoreRounded >= 80 ? '#34d399' : scoreRounded >= 60 ? '#fbbf24' : '#f87171';
+
+      animateNumber(document.getElementById('schoolEcoScore'), prevSchoolScore, scoreRounded, 0);
+      prevSchoolScore = scoreRounded;
+
+      const statusEl = document.getElementById('schoolScoreStatus');
+      if (!m.activeClasses.length) {
+        statusEl.textContent = 'No Data Yet';
+      } else if (scoreRounded >= 80) {
+        statusEl.textContent = 'Eco Champion';
+      } else if (scoreRounded >= 60) {
+        statusEl.textContent = 'Good Progress';
+      } else {
+        statusEl.textContent = 'Needs Action';
+      }
+      document.getElementById('schoolScoreSub').textContent =
+        `${m.activeClasses.length} of 7 classes scored · ${settings.studentsPerClass} students/class`;
+
+      // Update 3 KPI Cards
+      updateKpiCard('Water', m.latestTotals.water, settings.targets.water, 'L', 0, m.latestDate, m.reportedCount, m.trends.water);
+      updateKpiCard('Elec', m.latestTotals.elec, settings.targets.elec, 'units', 1, m.latestDate, m.reportedCount, m.trends.elec);
+      updateKpiCard('Waste', m.latestTotals.waste, settings.targets.waste, 'kg', 1, m.latestDate, m.reportedCount, m.trends.waste);
+
+      // Update Charts
+      renderLineChart(m);
+      renderBarChart(m);
+      renderDoughnut(m);
+
+      // Update Smart Tips, Leaderboard, Worked Example, Impact Calculator & Data Table
+      renderSmartTips(m);
+      renderLeaderboard(m);
+      renderImpactCalculator(m);
+      renderTable();
+
+      // Update Demo Undo visibility
+      const hasDemo = ecoData.some(r => r.isDemo);
+      const undoBtn = document.getElementById('undoDemoBtn');
+      undoBtn.hidden = !hasDemo;
+    }
+
+    function updateKpiCard(key, value, target, unit, decimals, latestDate, reportedCount, trendPct) {
+      const valEl = document.getElementById(`kpi${key}Val`);
+      const lKey = key.toLowerCase();
+      animateNumber(valEl, prevKpis[lKey], value, decimals);
+      prevKpis[lKey] = value;
+
+      document.getElementById(`kpi${key}Meta`).textContent =
+        `Latest day: ${latestDate || '—'} · ${reportedCount} of 7 classes reported`;
+
+      const pct = target > 0 ? (value / target) * 100 : 0;
+      const isOver = value > target;
+      const barEl = document.getElementById(`kpi${key}Bar`);
+      barEl.style.width = `${Math.min(pct, 100)}%`;
+      barEl.style.backgroundColor = isOver ? 'var(--danger)' : 'var(--success)';
+
+      const statusEl = document.getElementById(`kpi${key}Status`);
+      if (!latestDate) {
+        statusEl.textContent = 'No entries';
+        statusEl.style.color = 'var(--text-muted)';
+      } else if (isOver) {
+        statusEl.textContent = '▲ Over target';
+        statusEl.style.color = 'var(--danger)';
+      } else {
+        statusEl.textContent = '● Under target';
+        statusEl.style.color = 'var(--success)';
+      }
+
+      document.getElementById(`kpi${key}Pct`).textContent = `${Math.round(pct)}% of target`;
+      document.getElementById(`kpi${key}TargetText`).textContent = `Target: ${target.toLocaleString()} ${unit}`;
+
+      const trendEl = document.getElementById(`kpi${key}Trend`);
+      if (trendPct === null) {
+        trendEl.className = 'kpi-trend trend-neutral';
+        trendEl.textContent = '— No previous week data';
+      } else {
+        const absPct = Math.abs(trendPct).toFixed(1);
+        if (trendPct < -0.5) {
+          trendEl.className = 'kpi-trend trend-good';
+          trendEl.textContent = `↓ ${absPct}% vs prev 7 days (per class)`;
+        } else if (trendPct > 0.5) {
+          trendEl.className = 'kpi-trend trend-bad';
+          trendEl.textContent = `↑ ${absPct}% vs prev 7 days (per class)`;
+        } else {
+          trendEl.className = 'kpi-trend trend-neutral';
+          trendEl.textContent = `→ ${absPct}% vs prev 7 days (per class)`;
+        }
+      }
+    }
+
+    /* =========================================================================
+       6. INLINE SVG / CSS CHARTS
+       ========================================================================= */
+    function renderLineChart(m) {
+      const svg = document.getElementById('lineChartSvg');
+      const readout = document.getElementById('lineChartReadout');
+
+      if (!m.latestDate) {
+        svg.innerHTML = `<text x="380" y="125" text-anchor="middle" fill="var(--text-muted)" font-size="14">No data available. Add entries or reset sample data.</text>`;
+        readout.textContent = 'No chart points available.';
+        return;
+      }
+
+      // 7-day window ending on latestDate
+      const days = [];
+      for (let i = -6; i <= 0; i++) {
+        const dt = addDays(m.latestDate, i);
+        const rows = ecoData.filter(r => r.date === dt);
+        const rep = new Set(rows.map(r => r.cls)).size;
+        if (rep > 0) {
+          const factor = rep / 7;
+          const wPct = (rows.reduce((a, b) => a + b.water, 0) / (settings.targets.water * factor)) * 100;
+          const ePct = (rows.reduce((a, b) => a + b.elec, 0) / (settings.targets.elec * factor)) * 100;
+          const wsPct = (rows.reduce((a, b) => a + b.waste, 0) / (settings.targets.waste * factor)) * 100;
+          days.push({ date: dt, rep, wPct, ePct, wsPct });
+        } else {
+          days.push({ date: dt, rep: 0, wPct: null, ePct: null, wsPct: null });
+        }
+      }
+
+      const maxVal = Math.max(
+        130,
+        ...days.flatMap(d => [d.wPct || 0, d.ePct || 0, d.wsPct || 0])
+      );
+      const yMax = Math.ceil(maxVal / 20) * 20;
+
+      const W = 760, H = 250;
+      const padL = 52, padR = 24, padT = 22, padB = 38;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const xAt = i => padL + (i / 6) * plotW;
+      const yAt = v => padT + plotH - (v / yMax) * plotH;
+
+      let out = '';
+
+      // Horizontal grid lines
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const val = (yMax / steps) * s;
+        const y = yAt(val);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid-line)" stroke-width="1" />`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${Math.round(val)}%</text>`;
+      }
+
+      // 100% Target dashed line
+      const y100 = yAt(100);
+      out += `<line x1="${padL}" y1="${y100}" x2="${W - padR}" y2="${y100}" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="6 4" />`;
+      out += `<text x="${W - padR - 4}" y="${y100 - 6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--text-muted)">100% Target</text>`;
+
+      // X-axis date labels
+      days.forEach((d, i) => {
+        const x = xAt(i);
+        out += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${d.date.slice(5)}</text>`;
+      });
+
+      // Helper to build polyline path skipping gaps
+      function drawSeries(key, color) {
+        let pathD = '';
+        let open = false;
+        days.forEach((d, i) => {
+          if (d[key] === null) {
+            open = false;
+            return;
+          }
+          const x = xAt(i).toFixed(1);
+          const y = yAt(d[key]).toFixed(1);
+          pathD += (open ? `L ${x} ${y} ` : `M ${x} ${y} `);
+          open = true;
+        });
+        if (pathD) {
+          out += `<path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+        days.forEach((d, i) => {
+          if (d[key] === null) return;
+          const x = xAt(i).toFixed(1);
+          const y = yAt(d[key]).toFixed(1);
+          out += `<circle cx="${x}" cy="${y}" r="4.5" fill="${color}" stroke="var(--surface)" stroke-width="2" />`;
+        });
+      }
+
+      drawSeries('wPct', 'var(--water)');
+      drawSeries('ePct', 'var(--elec)');
+      drawSeries('wsPct', 'var(--waste)');
+
+      // Invisible interactive hover/tap columns for each of the 7 days
+      days.forEach((d, i) => {
+        const colW = plotW / 6;
+        const x = xAt(i) - colW / 2;
+        out += `<rect x="${Math.max(padL - 10, x)}" y="${padT}" width="${colW}" height="${plotH}" fill="transparent" data-day-idx="${i}" style="cursor:pointer;" tabindex="0" aria-label="Day ${d.date}"></rect>`;
+      });
+
+      svg.innerHTML = out;
+
+      function showDayReadout(idx) {
+        const d = days[idx];
+        if (!d || d.rep === 0) {
+          readout.innerHTML = `<span><strong>${d ? d.date : ''}</strong>: No classes reported.</span>`;
+          return;
+        }
+        readout.innerHTML = `
+          <span><strong>${d.date}</strong> (${d.rep}/7 classes)</span>
+          <span>Water: <strong style="color:var(--water)">${d.wPct.toFixed(1)}%</strong> · Electricity: <strong style="color:var(--elec)">${d.ePct.toFixed(1)}%</strong> · Waste: <strong style="color:var(--waste)">${d.wsPct.toFixed(1)}%</strong> of target</span>
+        `;
+      }
+
+      // Default readout to latest day
+      showDayReadout(6);
+
+      svg.querySelectorAll('rect[data-day-idx]').forEach(rect => {
+        const idx = Number(rect.getAttribute('data-day-idx'));
+        rect.addEventListener('mouseenter', () => showDayReadout(idx));
+        rect.addEventListener('focus', () => showDayReadout(idx));
+        rect.addEventListener('click', () => showDayReadout(idx));
+      });
+    }
+
+    function renderBarChart(m) {
+      const box = document.getElementById('classBarChart');
+      const caption = document.getElementById('barChartCaption');
+      const metric = activeBarMetric;
+      const unitMap = { water: 'L', elec: 'units', waste: 'kg' };
+      const targetPerClass = settings.targets[metric] / 7;
+
+      caption.textContent = m.latestDate
+        ? `Latest day (${m.latestDate}) · Dashed line = ${targetPerClass.toFixed(1)} ${unitMap[metric]} target/class`
+        : 'No data logged yet';
+
+      const vals = [];
+      for (let cls = 6; cls <= 12; cls++) {
+        const entry = m.latestEntries.find(r => r.cls === cls);
+        vals.push({ cls, val: entry ? entry[metric] : 0, hasData: !!entry });
+      }
+
+      const maxVal = Math.max(targetPerClass * 1.25, ...vals.map(v => v.val), 1);
+      // .bar-chart-box is 250px tall with 26px top pad, 34px bottom pad, and 24px value label -> 166px bar track
+      const targetPxFromBottom = 34 + (targetPerClass / maxVal) * 166;
+
+      let html = `<div class="bar-target-line" style="bottom: ${targetPxFromBottom.toFixed(1)}px;">
+                    <span class="bar-target-label tabular">Target ${targetPerClass.toFixed(1)} ${unitMap[metric]}</span>
+                  </div>`;
+
+      vals.forEach(item => {
+        const hPct = clamp((item.val / maxVal) * 100, 0, 100);
+        const over = item.val > targetPerClass;
+        const barColor = !item.hasData
+          ? 'var(--border)'
+          : over
+            ? 'var(--danger)'
+            : metric === 'water'
+              ? 'var(--water)'
+              : metric === 'elec'
+                ? 'var(--elec)'
+                : 'var(--waste)';
+
+        const labelText = item.hasData
+          ? (metric === 'water' ? Math.round(item.val) : item.val.toFixed(1))
+          : '—';
+
+        html += `
+          <div class="bar-col">
+            <span class="bar-value tabular">${labelText}</span>
+            <div class="bar-track">
+              <div class="bar-rect" style="height: ${item.hasData ? Math.max(hPct, 4) : 2}%; background-color: ${barColor};" title="Class ${item.cls}: ${item.val} ${unitMap[metric]}"></div>
+            </div>
+            <span class="bar-label">Cl ${item.cls}</span>
+          </div>
+        `;
+      });
+
+      box.innerHTML = html;
+    }
+
+    function renderDoughnut(m) {
+      const svg = document.getElementById('doughnutSvg');
+      const legendEl = document.getElementById('wasteLegend');
+      const totalEl = document.getElementById('doughnutTotal');
+
+      const parts = [
+        { key: 'wet', label: 'Wet', val: m.latestTotals.wet, color: 'var(--wet-color)' },
+        { key: 'dry', label: 'Dry', val: m.latestTotals.dry, color: 'var(--dry-color)' },
+        { key: 'plastic', label: 'Plastic', val: m.latestTotals.plastic, color: 'var(--plastic-color)' },
+        { key: 'paper', label: 'Paper', val: m.latestTotals.paper, color: 'var(--paper-color)' }
+      ];
+
+      const total = parts.reduce((a, b) => a + b.val, 0);
+      totalEl.textContent = `${round1(total)} kg`;
+
+      const r = 64;
+      const circ = 2 * Math.PI * r; // ~402.12
+
+      if (total <= 0) {
+        svg.innerHTML = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--surface-alt)" stroke-width="24"></circle>`;
+      } else {
+        let offset = 0;
+        let circles = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="var(--surface-alt)" stroke-width="24"></circle>`;
+        parts.forEach(p => {
+          const segLen = (p.val / total) * circ;
+          circles += `
+            <circle cx="90" cy="90" r="${r}" fill="none"
+              stroke="${p.color}" stroke-width="24"
+              stroke-dasharray="${segLen.toFixed(2)} ${(circ - segLen).toFixed(2)}"
+              stroke-dashoffset="${(-offset).toFixed(2)}"
+              style="transition: stroke-dasharray 0.5s ease, stroke-dashoffset 0.5s ease;" />
+          `;
+          offset += segLen;
+        });
+        svg.innerHTML = circles;
+      }
+
+      legendEl.innerHTML = parts.map(p => {
+        const pct = total > 0 ? ((p.val / total) * 100).toFixed(0) : 0;
+        return `
+          <div class="waste-legend-row tabular">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: ${p.color};"></span>
+              <strong>${p.label}</strong>
+            </span>
+            <span>${p.val.toFixed(1)} kg (${pct}%)</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       7. SMART TIPS (RULE-BASED AI ON REAL DATA) + TYPING EFFECT
+       ========================================================================= */
+    function generateRuleTips(m) {
+      if (!ecoData.length) {
+        return [
+          'No readings logged yet. Add today’s Water, Electricity, and Waste entries or click Reset to sample data to activate smart tips.'
+        ];
+      }
+
+      const tips = [];
+
+      // Rule 1: Detect highest-water spike day in dataset
+      const byDate = {};
+      ecoData.forEach(r => {
+        if (!byDate[r.date]) byDate[r.date] = { water: 0, elec: 0, waste: 0, count: 0 };
+        byDate[r.date].water += r.water;
+        byDate[r.date].elec += r.elec;
+        byDate[r.date].waste += r.waste;
+        byDate[r.date].count += 1;
+      });
+      let maxWaterDay = null;
+      let maxWaterRatio = 0;
+      Object.entries(byDate).forEach(([dt, d]) => {
+        const ratio = d.water / (settings.targets.water * (d.count / 7));
+        if (ratio > maxWaterRatio) {
+          maxWaterRatio = ratio;
+          maxWaterDay = dt;
+        }
+      });
+      if (maxWaterDay && maxWaterRatio > 1.2) {
+        tips.push(`Water spike detected on ${maxWaterDay} at ${(maxWaterRatio * 100).toFixed(0)}% of daily target — inspect washroom taps, drinking coolers, and garden hoses for leaks.`);
+      }
+
+      // Rule 2: Highest resource vs target on latest day
+      const wPct = (m.latestTotals.water / settings.targets.water) * 100;
+      const ePct = (m.latestTotals.elec / settings.targets.elec) * 100;
+      const wsPct = (m.latestTotals.waste / settings.targets.waste) * 100;
+      const highest = [
+        { name: 'Electricity', pct: ePct, action: 'assign classroom light & fan monitors during lunch break' },
+        { name: 'Water', pct: wPct, action: 'fit low-flow aerators on drinking taps and report dripping valves' },
+        { name: 'Waste', pct: wsPct, action: 'encourage reusable tiffins and water bottles during recess' }
+      ].sort((a, b) => b.pct - a.pct)[0];
+      tips.push(`${highest.name} is the highest pressure point on ${m.latestDate} (${highest.pct.toFixed(0)}% of target): ${highest.action}.`);
+
+      // Rule 3: Dominant waste stream rule
+      const wasteStreams = [
+        { name: 'Wet waste', val: m.latestTotals.wet, tip: 'compost canteen and fruit peels in a school compost pit' },
+        { name: 'Dry waste', val: m.latestTotals.dry, tip: 'keep clean dry recyclables separate from food leftovers' },
+        { name: 'Plastic waste', val: m.latestTotals.plastic, tip: 'run a wrapper-free snack challenge to cut single-use plastics' },
+        { name: 'Paper waste', val: m.latestTotals.paper, tip: 'use both sides of notebook sheets and keep a class scrap-paper tray' }
+      ].sort((a, b) => b.val - a.val);
+      if (m.latestTotals.waste > 0) {
+        const topW = wasteStreams[0];
+        const share = ((topW.val / m.latestTotals.waste) * 100).toFixed(0);
+        tips.push(`${topW.name} makes up ${share}% (${topW.val.toFixed(1)} kg) of latest-day waste — ${topW.tip}.`);
+      }
+
+      // Rule 4: Leaderboard spotlight
+      const ranked = [...m.activeClasses].sort((a, b) => b.score - a.score);
+      if (ranked.length >= 2) {
+        const best = ranked[0];
+        const lowest = ranked[ranked.length - 1];
+        tips.push(`Class ${best.cls} leads with an Eco Score of ${best.score.toFixed(1)}/100; invite their monitors to mentor Class ${lowest.cls} (${lowest.score.toFixed(1)}/100).`);
+      }
+
+      // Rule 5: Reporting completeness
+      if (m.reportedCount < 7) {
+        tips.push(`Only ${m.reportedCount} of 7 classes have reported for ${m.latestDate}. Remind missing classes to log readings before assembly.`);
+      } else {
+        tips.push(`All 7 classes reported on ${m.latestDate}! Great consistency keeps our school Eco Score (${Math.round(m.schoolScore)}/100) accurate.`);
+      }
+
+      return tips;
+    }
+
+    function typeTip(text) {
+      const box = document.getElementById('typedTipBox');
+      clearInterval(tipTimer);
+      if (prefersReducedMotion()) {
+        box.textContent = text;
+        return;
+      }
+      box.textContent = '';
+      let i = 0;
+      tipTimer = setInterval(() => {
+        box.textContent += text.charAt(i);
+        i++;
+        if (i >= text.length) clearInterval(tipTimer);
+      }, 16);
+    }
+
+    function renderSmartTips(m) {
+      const tips = generateRuleTips(m);
+      const listEl = document.getElementById('smartTipsList');
+      listEl.innerHTML = tips.slice(0, 3).map(t => `<li>${escHtml(t)}</li>`).join('');
+      const currentTip = tips[tipIndex % tips.length];
+      document.getElementById('typedTipBox').textContent = currentTip;
+    }
+
+    /* =========================================================================
+       8. ECO-BOT CHAT (KEYWORD RULES + FALLBACK WITH 3 SUGGESTIONS)
+       ========================================================================= */
+    function addChatMessage(sender, htmlText, suggestions = []) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = `chat-msg ${sender}`;
+      div.innerHTML = htmlText;
+
+      if (suggestions.length) {
+        const sugWrap = document.createElement('div');
+        sugWrap.className = 'chat-suggestions';
+        suggestions.forEach(q => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chat-chip';
+          btn.textContent = q;
+          btn.addEventListener('click', () => handleChatSubmit(q));
+          sugWrap.appendChild(btn);
+        });
+        div.appendChild(sugWrap);
+      }
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function getEcoBotReply(question) {
+      const q = question.toLowerCase().trim();
+      const m = computeMetrics();
+      const ranked = [...m.activeClasses].sort((a, b) => b.score - a.score);
+
+      // Check specific class mention (Class 6..12)
+      const clsMatch = q.match(/\bclass\s*(6|7|8|9|10|11|12)\b/) || q.match(/\b(6|7|8|9|10|11|12)\b/);
+      if (clsMatch && (q.includes('class') || q.includes('how is'))) {
+        const cls = Number(clsMatch[1]);
+        const c = m.classStats.find(x => x.cls === cls);
+        if (!c || c.days === 0) {
+          return { text: `Class ${cls} does not have any logged entries yet.` };
+        }
+        return {
+          text: `<strong>Class ${cls}</strong> has an Eco Score of <strong>${c.score.toFixed(1)}/100</strong> across ${c.days} logged days. Daily per-student averages: ${c.waterPS.toFixed(1)} L water, ${c.elecPS.toFixed(2)} units electricity, ${c.wastePS.toFixed(2)} kg waste. Badges: ${c.badges.length ? c.badges.join(', ') : 'None yet'}.`
+        };
+      }
+
+      if (q.includes('score') || q.includes('formula') || q.includes('calculat')) {
+        return {
+          text: `Our School Eco Score is <strong>${Math.round(m.schoolScore)}/100</strong>. Each class's score uses <code>clamp((1.6 - ratio) / 0.8 * 100, 0, 100)</code>, where <code>ratio</code> is average daily usage per student divided by target per student across Water, Electricity, and Waste.`
+        };
+      }
+
+      if (q.includes('water') || q.includes('leak') || q.includes('tap')) {
+        const pct = ((m.latestTotals.water / settings.targets.water) * 100).toFixed(0);
+        return {
+          text: `On ${m.latestDate || 'the latest day'}, total water usage was <strong>${m.latestTotals.water.toLocaleString()} L</strong> (${pct}% of the ${settings.targets.water.toLocaleString()} L target). ${generateRuleTips(m)[0]}`
+        };
+      }
+
+      if (q.includes('electric') || q.includes('power') || q.includes('unit') || q.includes('light')) {
+        const pct = ((m.latestTotals.elec / settings.targets.elec) * 100).toFixed(0);
+        const savers = m.activeClasses.filter(c => c.badges.includes('Power Saver')).map(c => `Class ${c.cls}`);
+        return {
+          text: `Latest-day electricity usage was <strong>${m.latestTotals.elec.toFixed(1)} units</strong> (${pct}% of the ${settings.targets.elec} units target). Power Saver classes: ${savers.length ? savers.join(', ') : 'None currently under target'}.`
+        };
+      }
+
+      if (q.includes('waste') || q.includes('trash') || q.includes('wet') || q.includes('dry') || q.includes('plastic') || q.includes('paper')) {
+        const t = m.latestTotals;
+        const top = [
+          { n: 'Wet', v: t.wet }, { n: 'Dry', v: t.dry },
+          { n: 'Plastic', v: t.plastic }, { n: 'Paper', v: t.paper }
+        ].sort((a, b) => b.v - a.v)[0];
+        return {
+          text: `Latest-day waste totaled <strong>${t.waste.toFixed(1)} kg</strong> (Wet: ${t.wet} kg, Dry: ${t.dry} kg, Plastic: ${t.plastic} kg, Paper: ${t.paper} kg). The largest stream is <strong>${top.n} waste</strong>.`
+        };
+      }
+
+      if (q.includes('#1') || q.includes('best') || q.includes('top') || q.includes('leader') || q.includes('rank') || q.includes('win')) {
+        if (!ranked.length) return { text: 'No classes have logged entries yet.' };
+        const top3 = ranked.slice(0, 3).map((c, idx) => `#${idx + 1} Class ${c.cls} (${c.score.toFixed(1)})`).join(' · ');
+        return {
+          text: `Current Leaderboard Top 3: <strong>${top3}</strong>. Class ${ranked[0].cls} leads with badges: ${ranked[0].badges.join(', ') || 'Keep going!'}.`
+        };
+      }
+
+      if (q.includes('save') || q.includes('year') || q.includes('impact') || q.includes('bucket') || q.includes('tree')) {
+        const imp = computeImpact(m, 'target');
+        return {
+          text: `Following daily targets over 220 school days saves approx. <strong>${Math.round(imp.waterSaved).toLocaleString()} L water</strong> (${Math.round(imp.buckets).toLocaleString()} buckets), <strong>${Math.round(imp.elecSaved).toLocaleString()} kWh</strong> (${imp.trees.toFixed(1)} trees' CO₂), and <strong>${Math.round(imp.wasteSaved).toLocaleString()} kg waste</strong> (${Math.round(imp.bags).toLocaleString()} bags).`
+        };
+      }
+
+      if (q.includes('ai') || q.includes('sample') || q.includes('real') || q.includes('data')) {
+        return {
+          text: `Eco-Bot and Smart Tips use deterministic rule-based AI on the ${ecoData.length} in-memory entries currently loaded. You can edit, import CSV, or run Auto Demo anytime.`
+        };
+      }
+
+      // Fallback reply with 3 clickable suggestions
+      return {
+        text: 'I did not catch a specific metric in that question. Try one of these questions:',
+        suggestions: [
+          'Which class is #1?',
+          'How is Eco Score calculated?',
+          'How much can we save yearly?'
+        ]
+      };
+    }
+
+    function handleChatSubmit(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      addChatMessage('user', escHtml(text));
+      const reply = getEcoBotReply(text);
+      addChatMessage('bot', reply.text, reply.suggestions || []);
+    }
+
+    /* =========================================================================
+       9. LEADERBOARD, WORKED FORMULA EXAMPLE & IMPACT CALCULATOR
+       ========================================================================= */
+    function renderLeaderboard(m) {
+      const body = document.getElementById('leaderboardBody');
+      const workedEl = document.getElementById('workedExampleBox');
+
+      const sorted = [...m.classStats].sort((a, b) => {
+        if (a.score === null && b.score === null) return a.cls - b.cls;
+        if (a.score === null) return 1;
+        if (b.score === null) return -1;
+        return b.score - a.score;
+      });
+
+      const medals = ['1st · Gold', '2nd · Silver', '3rd · Bronze'];
+      body.innerHTML = sorted.map((c, idx) => {
+        if (c.score === null) {
+          return `
+            <tr>
+              <td class="rank-tag">—</td>
+              <td><strong>Class ${c.cls}</strong></td>
+              <td class="num">0</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td><span style="color:var(--text-muted);">No entries yet</span></td>
+            </tr>
+          `;
+        }
+        const rankLabel = idx < 3 ? medals[idx] : `${idx + 1}th`;
+        const rankClass = idx < 3 ? `rank-${idx + 1}` : '';
+        const badgesHtml = c.badges.length
+          ? c.badges.map(b => `<span class="badge-tag">${escHtml(b)}</span>`).join('')
+          : '<span style="color:var(--text-muted); font-weight:400;">In progress</span>';
+
+        return `
+          <tr>
+            <td class="rank-tag ${rankClass}">${rankLabel}</td>
+            <td><strong>Class ${c.cls}</strong></td>
+            <td class="num">${c.days}</td>
+            <td class="num">${c.waterPS.toFixed(1)} L</td>
+            <td class="num">${c.elecPS.toFixed(2)} u</td>
+            <td class="num">${c.wastePS.toFixed(2)} kg</td>
+            <td class="num"><strong>${c.score.toFixed(1)}</strong></td>
+            <td><div class="earned-badges">${badgesHtml}</div></td>
+          </tr>
+        `;
+      }).join('');
+
+      // Worked example using real numbers from the #1 class
+      const top = sorted.find(c => c.score !== null);
+      if (!top) {
+        workedEl.textContent = 'Add class data to see a live worked example from real numbers.';
+      } else {
+        workedEl.innerHTML = `
+          <strong>Live Worked Example — Class ${top.cls} (${top.days} days, ${m.S} students/class):</strong><br />
+          Water ratio = ${top.waterPS.toFixed(2)} / ${m.tWaterPerStudent.toFixed(2)} = <strong>${top.rW.toFixed(3)}</strong> ·
+          Electricity ratio = ${top.elecPS.toFixed(3)} / ${m.tElecPerStudent.toFixed(3)} = <strong>${top.rE.toFixed(3)}</strong> ·
+          Waste ratio = ${top.wastePS.toFixed(3)} / ${m.tWastePerStudent.toFixed(3)} = <strong>${top.rWs.toFixed(3)}</strong><br />
+          Average ratio = (${top.rW.toFixed(3)} + ${top.rE.toFixed(3)} + ${top.rWs.toFixed(3)}) / 3 = <strong>${top.ratio.toFixed(3)}</strong> →
+          Eco Score = clamp((1.6 − ${top.ratio.toFixed(3)}) / 0.8 × 100, 0, 100) = <strong>${top.score.toFixed(1)} / 100</strong>
+        `;
+      }
+    }
+
+    function computeImpact(m, scenario) {
+      const schoolDays = 220;
+      const mult = scenario === 'save20' ? 0.8 : scenario === 'save10' ? 0.9 : 1.0;
+      const goalW = settings.targets.water * mult;
+      const goalE = settings.targets.elec * mult;
+      const goalWs = settings.targets.waste * mult;
+
+      // Daily savings compared against current average daily usage (if already below goal, show 0 excess)
+      const dailyW = Math.max(0, m.avgDailySchool.water - goalW);
+      const dailyE = Math.max(0, m.avgDailySchool.elec - goalE);
+      const dailyWs = Math.max(0, m.avgDailySchool.waste - goalWs);
+
+      const waterSaved = dailyW * schoolDays;
+      const elecSaved = dailyE * schoolDays;
+      const wasteSaved = dailyWs * schoolDays;
+
+      return {
+        waterSaved,
+        elecSaved,
+        wasteSaved,
+        buckets: waterSaved / 20,
+        trees: (elecSaved * 0.82) / 21,
+        bags: wasteSaved / 5
+      };
+    }
+
+    function renderImpactCalculator(m) {
+      const scenario = document.getElementById('impactGoalSelect').value;
+      const imp = computeImpact(m, scenario);
+      const grid = document.getElementById('impactGrid');
+
+      grid.innerHTML = `
+        <div class="impact-box">
+          <div style="font-size:0.86rem; font-weight:600; color:var(--water);">Water Saved / Year</div>
+          <div class="impact-big">${Math.round(imp.waterSaved).toLocaleString()} L</div>
+          <div style="font-size:0.86rem; color:var(--text-muted);">≈ <strong>${Math.round(imp.buckets).toLocaleString()}</strong> buckets (20 L each)</div>
+        </div>
+        <div class="impact-box">
+          <div style="font-size:0.86rem; font-weight:600; color:var(--elec);">Electricity Saved / Year</div>
+          <div class="impact-big">${Math.round(imp.elecSaved).toLocaleString()} kWh</div>
+          <div style="font-size:0.86rem; color:var(--text-muted);">≈ <strong>${imp.trees.toFixed(1)}</strong> trees' yearly CO₂ absorption</div>
+        </div>
+        <div class="impact-box">
+          <div style="font-size:0.86rem; font-weight:600; color:var(--waste);">Waste Reduced / Year</div>
+          <div class="impact-big">${Math.round(imp.wasteSaved).toLocaleString()} kg</div>
+          <div style="font-size:0.86rem; color:var(--text-muted);">≈ <strong>${Math.round(imp.bags).toLocaleString()}</strong> garbage bags (5 kg each)</div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       10. DATA TABLE, FILTERS, SORTING & FORM VALIDATION
+       ========================================================================= */
+    function renderTable() {
+      const fClass = document.getElementById('filterClass').value;
+      const fFrom = document.getElementById('filterFrom').value;
+      const fTo = document.getElementById('filterTo').value;
+
+      let rows = ecoData.filter(r => {
+        if (fClass !== 'all' && r.cls !== Number(fClass)) return false;
+        if (fFrom && r.date < fFrom) return false;
+        if (fTo && r.date > fTo) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        const k = sortState.key;
+        let cmp = 0;
+        if (k === 'date') cmp = a.date.localeCompare(b.date) || (a.cls - b.cls);
+        else cmp = a[k] - b[k];
+        return sortState.dir === 'asc' ? cmp : -cmp;
+      });
+
+      const tbody = document.getElementById('dataTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:22px;">No matching entries found.</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td>${escHtml(r.date)}${r.isDemo ? ' <small style="color:var(--primary); font-weight:600;">(Demo)</small>' : ''}</td>
+            <td>Class ${r.cls}</td>
+            <td class="num">${r.water.toFixed(1)}</td>
+            <td class="num">${r.elec.toFixed(1)}</td>
+            <td class="num"><strong>${r.waste.toFixed(1)}</strong></td>
+            <td>${r.wet.toFixed(1)} / ${r.dry.toFixed(1)} / ${r.plastic.toFixed(1)} / ${r.paper.toFixed(1)}</td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" data-edit="${r.id}">Edit</button>
+                <button type="button" class="btn btn-outline btn-sm" data-del="${r.id}" style="color:var(--danger);">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('tableCountNote').textContent =
+        `Showing ${rows.length} of ${ecoData.length} total entries`;
+
+      // Update sort indicator arrows
+      ['date', 'cls', 'water', 'elec', 'waste'].forEach(k => {
+        const el = document.getElementById(`sortInd-${k}`);
+        el.textContent = sortState.key === k ? (sortState.dir === 'asc' ? '↑' : '↓') : '';
+      });
+    }
+
+    function syncAutoWasteTotal() {
+      const auto = document.getElementById('autoCalcWaste').checked;
+      const totalInput = document.getElementById('fWasteTotal');
+      totalInput.readOnly = auto;
+      if (auto) {
+        const wet = parseFloat(document.getElementById('fWet').value) || 0;
+        const dry = parseFloat(document.getElementById('fDry').value) || 0;
+        const pla = parseFloat(document.getElementById('fPlastic').value) || 0;
+        const pap = parseFloat(document.getElementById('fPaper').value) || 0;
+        totalInput.value = round1(wet + dry + pla + pap);
+      }
+    }
+
+    function showFormError(msg) {
+      const box = document.getElementById('formErrorBar');
+      if (!msg) {
+        box.hidden = true;
+        box.textContent = '';
+      } else {
+        box.hidden = false;
+        box.textContent = msg;
+      }
+    }
+
+    function resetEntryForm() {
+      editingId = null;
+      pendingDuplicate = null;
+      document.getElementById('duplicateBar').hidden = true;
+      showFormError('');
+      document.getElementById('entryForm').reset();
+      document.getElementById('fDate').value = todayStr();
+      document.getElementById('autoCalcWaste').checked = true;
+      syncAutoWasteTotal();
+      document.getElementById('saveEntryBtn').textContent = 'Add Entry';
+      document.getElementById('cancelEditBtn').hidden = true;
+    }
+
+    function validateEntryFields() {
+      const date = document.getElementById('fDate').value.trim();
+      const cls = Number(document.getElementById('fClass').value);
+      const rawWater = document.getElementById('fWater').value.trim();
+      const rawElec = document.getElementById('fElec').value.trim();
+      const rawWet = document.getElementById('fWet').value.trim();
+      const rawDry = document.getElementById('fDry').value.trim();
+      const rawPla = document.getElementById('fPlastic').value.trim();
+      const rawPap = document.getElementById('fPaper').value.trim();
+      const rawTotal = document.getElementById('fWasteTotal').value.trim();
+
+      if (!date) return { error: 'Please choose a valid date.' };
+      if (date > todayStr()) return { error: `Future dates are not allowed (latest allowed: ${todayStr()}).` };
+      if (!(cls >= 6 && cls <= 12)) return { error: 'Class must be between 6 and 12.' };
+
+      const fields = [
+        ['Water', rawWater], ['Electricity', rawElec],
+        ['Wet waste', rawWet], ['Dry waste', rawDry],
+        ['Plastic waste', rawPla], ['Paper waste', rawPap],
+        ['Waste total', rawTotal]
+      ];
+      for (const [label, val] of fields) {
+        if (val === '') return { error: `${label} cannot be empty.` };
+        const num = Number(val);
+        if (!Number.isFinite(num) || num < 0) return { error: `${label} must be 0 or greater.` };
+      }
+
+      const water = round1(Number(rawWater));
+      const elec = round1(Number(rawElec));
+      const wet = round1(Number(rawWet));
+      const dry = round1(Number(rawDry));
+      const plastic = round1(Number(rawPla));
+      const paper = round1(Number(rawPap));
+      const waste = round1(Number(rawTotal));
+      const sumParts = round1(wet + dry + plastic + paper);
+
+      if (Math.abs(sumParts - waste) > 0.05) {
+        return {
+          error: `Waste parts (${wet} + ${dry} + ${plastic} + ${paper} = ${sumParts} kg) must equal Waste Total (${waste} kg).`
+        };
+      }
+
+      return {
+        entry: { date, cls, water, elec, waste, wet, dry, plastic, paper, isDemo: false }
+      };
+    }
+
+    /* =========================================================================
+       11. CSV EXPORT & IMPORT
+       ========================================================================= */
+    function buildCsvText() {
+      const header = 'date,class,water,elec,waste,wet,dry,plastic,paper';
+      const sorted = [...ecoData].sort((a, b) => a.date.localeCompare(b.date) || (a.cls - b.cls));
+      const lines = sorted.map(r =>
+        [r.date, r.cls, r.water, r.elec, r.waste, r.wet, r.dry, r.plastic, r.paper].join(',')
+      );
+      return [header, ...lines].join('\n');
+    }
+
+    function handleExportCsv() {
+      const csv = buildCsvText();
+      document.getElementById('csvExportArea').value = csv;
+      try {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `greenpulse_data_${todayStr()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        // Fallback: text is still visible in textarea
+      }
+      showToast('CSV exported! Copy text or check downloads.');
+    }
+
+    function handleImportCsv(rawText) {
+      const errBox = document.getElementById('csvImportError');
+      errBox.hidden = true;
+      errBox.textContent = '';
+
+      const lines = rawText.trim().split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        errBox.hidden = false;
+        errBox.textContent = 'CSV needs a header row and at least one data row.';
+        return;
+      }
+
+      const expected = 'date,class,water,elec,waste,wet,dry,plastic,paper';
+      const headerNorm = lines[0].toLowerCase().replace(/\s+/g, '');
+      if (headerNorm !== expected) {
+        errBox.hidden = false;
+        errBox.textContent = `Invalid header on line 1. Expected: ${expected}`;
+        return;
+      }
+
+      const parsed = [];
+      const tStr = todayStr();
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(c => c.trim());
+        if (cols.length !== 9) {
+          errBox.hidden = false;
+          errBox.textContent = `Line ${i + 1}: Expected 9 columns, found ${cols.length}.`;
+          return;
+        }
+        const [date, clsRaw, wRaw, eRaw, wsRaw, wetRaw, dryRaw, plaRaw, papRaw] = cols;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > tStr) {
+          errBox.hidden = false;
+          errBox.textContent = `Line ${i + 1}: Invalid or future date "${date}".`;
+          return;
+        }
+        const cls = Number(clsRaw);
+        if (!Number.isInteger(cls) || cls < 6 || cls > 12) {
+          errBox.hidden = false;
+          errBox.textContent = `Line ${i + 1}: Class must be an integer 6–12.`;
+          return;
+        }
+        const nums = [wRaw, eRaw, wsRaw, wetRaw, dryRaw, plaRaw, papRaw].map(Number);
+        if (nums.some(n => !Number.isFinite(n) || n < 0)) {
+          errBox.hidden = false;
+          errBox.textContent = `Line ${i + 1}: All numeric values must be 0 or greater.`;
+          return;
+        }
+        const [water, elec, waste, wet, dry, plastic, paper] = nums.map(round1);
+        const partsSum = round1(wet + dry + plastic + paper);
+        if (Math.abs(partsSum - waste) > 0.1) {
+          errBox.hidden = false;
+          errBox.textContent = `Line ${i + 1}: Wet+Dry+Plastic+Paper (${partsSum}) must equal Waste (${waste}).`;
+          return;
+        }
+        parsed.push({ date, cls, water, elec, waste, wet, dry, plastic, paper, isDemo: false });
+      }
+
+      // Merge imported rows by date + class
+      parsed.forEach(item => {
+        const existingIdx = ecoData.findIndex(r => r.date === item.date && r.cls === item.cls);
+        if (existingIdx >= 0) {
+          ecoData[existingIdx] = { ...item, id: ecoData[existingIdx].id };
+        } else {
+          ecoData.push({ ...item, id: nextId++ });
+        }
+      });
+
+      upd();
+      showToast(`Imported ${parsed.length} CSV rows successfully!`);
+    }
+
+    /* =========================================================================
+       12. PROJECTOR MODE & AUTO DEMO
+       ========================================================================= */
+    function toggleProjectorMode(forceState) {
+      const next = typeof forceState === 'boolean'
+        ? forceState
+        : !document.body.classList.contains('projector-mode');
+
+      document.body.classList.toggle('projector-mode', next);
+      document.getElementById('projectorToggleBtn').textContent = next ? 'Exit Projector' : 'Projector';
+
+      if (next) {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {
+            // CSS-only projector fallback stays active
+          });
+        }
+        showToast('Projector mode enabled');
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+    }
+
+    function runAutoDemo() {
+      if (demoRunning) return;
+      demoRunning = true;
+      const btn = document.getElementById('autoDemoBtn');
+      const status = document.getElementById('demoStatus');
+      btn.disabled = true;
+
+      // Pick 5 random distinct classes from 6-12
+      const classes = [6, 7, 8, 9, 10, 11, 12].sort(() => Math.random() - 0.5).slice(0, 5);
+      const tDate = todayStr();
+      let step = 0;
+
+      function addOneDemoEntry() {
+        const cls = classes[step];
+        const wet = round1(1.3 + Math.random() * 0.6);
+        const dry = round1(0.8 + Math.random() * 0.4);
+        const plastic = round1(0.4 + Math.random() * 0.35);
+        const paper = round1(0.6 + Math.random() * 0.35);
+        const waste = round1(wet + dry + plastic + paper);
+        const entry = {
+          date: tDate,
+          cls,
+          water: round1(510 + Math.random() * 140),
+          elec: round1(10.8 + Math.random() * 3.4),
+          waste, wet, dry, plastic, paper,
+          isDemo: true
+        };
+
+        const idx = ecoData.findIndex(r => r.date === tDate && r.cls === cls);
+        if (idx >= 0) {
+          ecoData[idx] = { ...entry, id: ecoData[idx].id };
+        } else {
+          ecoData.push({ ...entry, id: nextId++ });
+        }
+
+        step++;
+        status.textContent = `Auto Demo: added Class ${cls} for today (${step}/5)`;
+        upd();
+
+        if (step >= 5) {
+          clearInterval(demoTimer);
+          demoRunning = false;
+          btn.disabled = false;
+          status.textContent = 'Auto Demo complete (5 entries added for today).';
+          showToast('Demo complete! Click "Undo demo data" to revert.');
+        }
+      }
+
+      status.textContent = 'Starting Auto Demo...';
+      addOneDemoEntry();
+      demoTimer = setInterval(addOneDemoEntry, 2000);
+    }
+
+    function undoDemoData() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+        demoRunning = false;
+        document.getElementById('autoDemoBtn').disabled = false;
+      }
+      const before = ecoData.length;
+      ecoData = ecoData.filter(r => !r.isDemo);
+      const removed = before - ecoData.length;
+      document.getElementById('demoStatus').textContent = '';
+      upd();
+      showToast(`Removed ${removed} demo entries.`);
+    }
+
+    /* =========================================================================
+       13. EVENT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    function loadDefaultMethodText() {
+      document.getElementById('methodProblem').value = DEFAULT_METHOD.problem;
+      document.getElementById('methodHypothesis').value = DEFAULT_METHOD.hypothesis;
+      document.getElementById('methodSteps').value = DEFAULT_METHOD.method;
+      document.getElementById('methodConclusion').value = DEFAULT_METHOD.conclusion;
+    }
+
+    function initApp() {
+      // Populate sample data & date limits
+      ecoData = buildSampleData();
+      const today = todayStr();
+      document.getElementById('fDate').max = today;
+      document.getElementById('fDate').value = today;
+      document.getElementById('filterFrom').max = today;
+      document.getElementById('filterTo').max = today;
+      syncAutoWasteTotal();
+      loadDefaultMethodText();
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        document.getElementById('themeToggleLabel').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      });
+
+      // Projector toggle + Fullscreen / Escape sync
+      let usedFullscreen = false;
+      document.getElementById('projectorToggleBtn').addEventListener('click', () => {
+        const willEnable = !document.body.classList.contains('projector-mode');
+        usedFullscreen = false;
+        toggleProjectorMode(willEnable);
+        if (willEnable && document.fullscreenElement) usedFullscreen = true;
+      });
+      document.getElementById('exitProjectorBtn').addEventListener('click', () => toggleProjectorMode(false));
+      document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+          usedFullscreen = true;
+        } else if (usedFullscreen && document.body.classList.contains('projector-mode')) {
+          usedFullscreen = false;
+          toggleProjectorMode(false);
+        }
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.body.classList.contains('projector-mode')) {
+          toggleProjectorMode(false);
+        }
+      });
+
+      // Auto Demo & Undo Demo
+      document.getElementById('autoDemoBtn').addEventListener('click', runAutoDemo);
+      document.getElementById('undoDemoBtn').addEventListener('click', undoDemoData);
+
+      // Bar chart metric tabs
+      document.querySelectorAll('.tab-btn[data-metric]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn[data-metric]').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
+          activeBarMetric = btn.getAttribute('data-metric');
+          renderBarChart(computeMetrics());
+        });
+      });
+
+      // Generate New Tip with typing effect
+      document.getElementById('newTipBtn').addEventListener('click', () => {
+        const tips = generateRuleTips(computeMetrics());
+        tipIndex = (tipIndex + 1) % tips.length;
+        typeTip(tips[tipIndex]);
+      });
+
+      // Eco-Bot initial welcome & handlers
+      addChatMessage('bot', 'Hi! Ask me anything about our school’s Water, Electricity, Waste, Eco Scores, or yearly savings.');
+      document.getElementById('chatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        handleChatSubmit(input.value);
+        input.value = '';
+      });
+      document.querySelectorAll('.chat-quick-bar .chat-chip').forEach(btn => {
+        btn.addEventListener('click', () => handleChatSubmit(btn.getAttribute('data-q')));
+      });
+
+      // Impact scenario selector
+      document.getElementById('impactGoalSelect').addEventListener('change', () => {
+        renderImpactCalculator(computeMetrics());
+      });
+
+      // Waste auto-calculate listeners
+      document.getElementById('autoCalcWaste').addEventListener('change', syncAutoWasteTotal);
+      document.querySelectorAll('.waste-part').forEach(inp => {
+        inp.addEventListener('input', syncAutoWasteTotal);
+      });
+
+      // Form Submit (Add / Edit / Duplicate Check)
+      document.getElementById('entryForm').addEventListener('submit', e => {
+        e.preventDefault();
+        showFormError('');
+        document.getElementById('duplicateBar').hidden = true;
+
+        const res = validateEntryFields();
+        if (res.error) {
+          showFormError(res.error);
+          return;
+        }
+        const entry = res.entry;
+
+        // Check if another entry already has this date + class
+        const dup = ecoData.find(r => r.date === entry.date && r.cls === entry.cls && r.id !== editingId);
+        if (dup) {
+          pendingDuplicate = { dupId: dup.id, newEntry: entry };
+          document.getElementById('duplicateMsg').textContent =
+            `An entry for Class ${entry.cls} on ${entry.date} already exists. Replace it or keep the old entry?`;
+          document.getElementById('duplicateBar').hidden = false;
+          return;
+        }
+
+        if (editingId !== null) {
+          const idx = ecoData.findIndex(r => r.id === editingId);
+          if (idx >= 0) ecoData[idx] = { ...entry, id: editingId };
+          showToast(`Updated Class ${entry.cls} (${entry.date}).`);
+        } else {
+          ecoData.push({ ...entry, id: nextId++ });
+          showToast(`Added Class ${entry.cls} (${entry.date}).`);
+        }
+
+        resetEntryForm();
+        upd();
+      });
+
+      // Duplicate Replace / Keep Old handlers
+      document.getElementById('dupReplaceBtn').addEventListener('click', () => {
+        if (!pendingDuplicate) return;
+        const { dupId, newEntry } = pendingDuplicate;
+        if (editingId !== null && editingId !== dupId) {
+          ecoData = ecoData.filter(r => r.id !== editingId);
+        }
+        const idx = ecoData.findIndex(r => r.id === dupId);
+        if (idx >= 0) ecoData[idx] = { ...newEntry, id: dupId };
+        resetEntryForm();
+        upd();
+        showToast(`Replaced entry for Class ${newEntry.cls} (${newEntry.date}).`);
+      });
+
+      document.getElementById('dupKeepBtn').addEventListener('click', () => {
+        pendingDuplicate = null;
+        document.getElementById('duplicateBar').hidden = true;
+        showToast('Kept the existing entry.');
+      });
+
+      document.getElementById('cancelEditBtn').addEventListener('click', resetEntryForm);
+
+      // Table Edit / Delete delegation
+      document.getElementById('dataTableBody').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const id = Number(editBtn.getAttribute('data-edit'));
+          const row = ecoData.find(r => r.id === id);
+          if (!row) return;
+          editingId = id;
+          document.getElementById('fDate').value = row.date;
+          document.getElementById('fClass').value = String(row.cls);
+          document.getElementById('fWater').value = row.water;
+          document.getElementById('fElec').value = row.elec;
+          document.getElementById('fWet').value = row.wet;
+          document.getElementById('fDry').value = row.dry;
+          document.getElementById('fPlastic').value = row.plastic;
+          document.getElementById('fPaper').value = row.paper;
+          document.getElementById('fWasteTotal').value = row.waste;
+          document.getElementById('saveEntryBtn').textContent = 'Save Changes';
+          document.getElementById('cancelEditBtn').hidden = false;
+          document.getElementById('data-entry').scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          const id = Number(delBtn.getAttribute('data-del'));
+          ecoData = ecoData.filter(r => r.id !== id);
+          if (editingId === id) resetEntryForm();
+          upd();
+          showToast('Entry deleted.');
+        }
+      });
+
+      // Filters & Sorting
+      ['filterClass', 'filterFrom', 'filterTo'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderTable);
+      });
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        document.getElementById('filterClass').value = 'all';
+        document.getElementById('filterFrom').value = '';
+        document.getElementById('filterTo').value = '';
+        renderTable();
+      });
+      document.querySelectorAll('.sort-btn[data-sort]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-sort');
+          if (sortState.key === key) {
+            sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+          } else {
+            sortState = { key, dir: key === 'date' ? 'desc' : 'asc' };
+          }
+          renderTable();
+        });
+      });
+
+      // Reset sample data & Clear all (in-page confirmation)
+      document.getElementById('resetSampleBtn').addEventListener('click', () => {
+        ecoData = buildSampleData();
+        resetEntryForm();
+        document.getElementById('clearConfirmBar').hidden = true;
+        document.getElementById('demoStatus').textContent = '';
+        upd();
+        showToast('Reset to 10-day sample data.');
+      });
+      document.getElementById('clearAllPromptBtn').addEventListener('click', () => {
+        document.getElementById('clearConfirmBar').hidden = false;
+      });
+      document.getElementById('cancelClearBtn').addEventListener('click', () => {
+        document.getElementById('clearConfirmBar').hidden = true;
+      });
+      document.getElementById('confirmClearBtn').addEventListener('click', () => {
+        ecoData = [];
+        resetEntryForm();
+        document.getElementById('clearConfirmBar').hidden = true;
+        upd();
+        showToast('All entries cleared.');
+      });
+
+      // CSV Export & Import
+      document.getElementById('exportCsvBtn').addEventListener('click', handleExportCsv);
+      document.getElementById('importCsvBtn').addEventListener('click', () => {
+        handleImportCsv(document.getElementById('csvImportArea').value);
+      });
+      document.getElementById('csvFileInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          document.getElementById('csvImportArea').value = ev.target.result;
+          handleImportCsv(String(ev.target.result));
+        };
+        reader.readAsText(file);
+      });
+
+      // Live Settings bindings
+      const settingInputs = [
+        ['setProjectName', 'projectName', 'str'],
+        ['setSchoolName', 'schoolName', 'str'],
+        ['setCity', 'city', 'str'],
+        ['setTagline', 'tagline', 'str'],
+        ['setTeam', 'team', 'str'],
+        ['setStudentClass', 'studentClass', 'str'],
+        ['setTeacher', 'teacher', 'str'],
+        ['setStudentsPerClass', 'studentsPerClass', 'num']
+      ];
+      settingInputs.forEach(([id, prop, kind]) => {
+        document.getElementById(id).addEventListener('input', e => {
+          if (kind === 'num') {
+            const v = Number(e.target.value);
+            if (v > 0) settings[prop] = v;
+          } else {
+            settings[prop] = e.target.value.trim() || settings[prop];
+          }
+          upd();
+        });
+      });
+
+      [
+        ['setTargetWater', 'water'],
+        ['setTargetElec', 'elec'],
+        ['setTargetWaste', 'waste']
+      ].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', e => {
+          const v = Number(e.target.value);
+          if (v > 0) {
+            settings.targets[key] = v;
+            upd();
+          }
+        });
+      });
+
+      // Method reset button
+      document.getElementById('resetMethodBtn').addEventListener('click', () => {
+        loadDefaultMethodText();
+        showToast('Method text reset.');
+      });
+
+      // Teacher Q&A Accordion
+      document.querySelectorAll('#faqAccordion .acc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = btn.closest('.acc-item');
+          const willOpen = !item.classList.contains('open');
+          item.classList.toggle('open', willOpen);
+          btn.setAttribute('aria-expanded', String(willOpen));
+          btn.lastElementChild.textContent = willOpen ? '−' : '+';
+        });
+      });
+
+      // Back to top button visibility & click
+      const topBtn = document.getElementById('backToTopBtn');
+      window.addEventListener('scroll', () => {
+        topBtn.classList.toggle('visible', window.scrollY > 400);
+      });
+      topBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      });
+
+      // Initial render
+      upd();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

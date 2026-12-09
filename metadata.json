@@ -1,0 +1,6 @@
+{
+  "name": "GreenPulse — School Eco-Tracker",
+  "description": "A single-file science fair web application for tracking daily school water, electricity, and waste with Eco Scores, inline SVG charts, rule-based smart tips, Eco-Bot Q&A, CSV import/export, and projector mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
